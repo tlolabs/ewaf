@@ -13,7 +13,10 @@ use std::{
     },
 };
 use unicode_general_category::{get_general_category, GeneralCategory};
-use unicode_normalization::{char::is_combining_mark, UnicodeNormalization};
+use unicode_normalization::{
+    char::{decompose_canonical, is_combining_mark},
+    UnicodeNormalization,
+};
 
 pub const PREVIEW_LIMIT: usize = 200;
 pub const CONFIRM_THRESHOLD: usize = 250;
@@ -195,14 +198,43 @@ impl Plan {
         Ok(PlanPreview {
             count,
             requires_confirmation: count > CONFIRM_THRESHOLD,
-            dates: preview_dates(range_dates(first, count), count, search, limit),
+            dates: preview_dates(
+                range_dates(first, count),
+                count,
+                search,
+                limit,
+                |target| {
+                    // A validated weekly range contains at most one match for an exact date.
+                    let offset = target.ordinal() - first.ordinal();
+                    if offset >= 0 && offset % 7 == 0 && ((offset / 7) as usize) < count {
+                        vec![target.name()]
+                    } else {
+                        Vec::new()
+                    }
+                },
+                |search| preview_year(first, count, search, limit),
+            ),
         })
     }
     pub fn requires_confirmation(&self) -> bool {
         self.dates.len() > CONFIRM_THRESHOLD
     }
     pub fn preview(&self, search: &str, limit: usize) -> Vec<String> {
-        preview_dates(self.dates.iter().copied(), self.dates.len(), search, limit)
+        let dates = self.dates.iter().copied();
+        preview_dates(
+            dates.clone(),
+            self.dates.len(),
+            search,
+            limit,
+            |target| {
+                dates
+                    .filter(|date| *date == target)
+                    .take(limit)
+                    .map(CivilDate::name)
+                    .collect()
+            },
+            |_| None,
+        )
     }
 }
 
@@ -245,23 +277,63 @@ fn range_dates(first: CivilDate, count: usize) -> impl Iterator<Item = CivilDate
     })
 }
 
+// A run of four ASCII digits can only match the year in MM-DD-YYYY.
+fn preview_year(first: CivilDate, count: usize, search: &str, limit: usize) -> Option<Vec<String>> {
+    if search.len() != 4 || !search.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let year = search.parse::<i32>().ok()?;
+    if year == 0 || count == 0 {
+        return Some(Vec::new());
+    }
+    let first_ordinal = first.ordinal();
+    let jan_1 = CivilDate::new(year, 1, 1).ok()?.ordinal();
+    let dec_31 = CivilDate::new(year, 12, 31).ok()?.ordinal();
+    if dec_31 < first_ordinal {
+        return Some(Vec::new());
+    }
+    let begin = ((jan_1 - first_ordinal).max(0) as usize).div_ceil(7);
+    let end = count.min(((dec_31 - first_ordinal) / 7 + 1) as usize);
+    if begin >= end {
+        return Some(Vec::new());
+    }
+    let first_in_year = first.adding((begin * 7) as i32)?;
+    Some(
+        range_dates(first_in_year, (end - begin).min(limit))
+            .map(CivilDate::name)
+            .collect(),
+    )
+}
+
 fn preview_dates(
     dates: impl Iterator<Item = CivilDate>,
     count: usize,
     search: &str,
     limit: usize,
+    exact_matches: impl FnOnce(CivilDate) -> Vec<String>,
+    year_matches: impl FnOnce(&str) -> Option<Vec<String>>,
 ) -> Vec<String> {
     if limit == 0 {
         return Vec::new();
     }
     // Foundation's width-insensitive search is useful for full-width keyboard input.
     let original_search = search;
-    let search = normalize_search(search);
+    let mut normalized = [0; 10];
+    let Some(search) = normalize_search(search, &mut normalized) else {
+        return Vec::new();
+    };
     if !original_search.is_empty() && search.is_empty() {
         return Vec::new();
     }
+    if let Some(results) = year_matches(search) {
+        return results;
+    }
     let search_bytes = search.as_bytes();
-    if search_bytes.len() > 10 {
+    let n = search_bytes.len();
+    if n == 10 {
+        return CivilDate::parse(search).map_or_else(|_| Vec::new(), exact_matches);
+    }
+    if n > 10 {
         return Vec::new();
     }
     if search_bytes
@@ -273,42 +345,31 @@ fn preview_dates(
     if search_bytes.is_empty() {
         return dates.take(limit).map(|d| d.name()).collect();
     }
-    let n = search_bytes.len();
-    // A substring must fit the fixed digit/hyphen layout of MM-DD-YYYY.
-    // Reject impossible shapes before walking even a maximum-size range.
-    if !(0..=10 - n).any(|offset| {
-        search_bytes
+    // Only compare offsets that fit the fixed digit/hyphen layout of MM-DD-YYYY.
+    let mut offsets = [0; 10];
+    let mut offset_count = 0;
+    for offset in 0..=10 - n {
+        if search_bytes
             .iter()
             .enumerate()
             .all(|(i, &b)| (b == b'-') == matches!(offset + i, 2 | 5))
-    }) {
+        {
+            offsets[offset_count] = offset;
+            offset_count += 1;
+        }
+    }
+    let offsets = &offsets[..offset_count];
+    if offsets.is_empty() {
         return Vec::new();
     }
-    if n == 10 {
-        // A complete name identifies one civil date. Compare dates directly
-        // instead of formatting every nonmatching date in a large plan.
-        let Ok(target) = CivilDate::parse(&search) else {
-            return Vec::new();
-        };
-        return dates
-            .filter(|date| *date == target)
-            .take(limit)
-            .map(CivilDate::name)
-            .collect();
-    }
     let first = search_bytes[0];
-    let max_start = 10 - n;
     let mut results = Vec::with_capacity(limit.min(count));
     for d in dates {
         let ascii = d.format_ascii();
-        let mut matches = false;
-        for i in 0..=max_start {
-            if ascii[i] == first && &ascii[i..i + n] == search_bytes {
-                matches = true;
-                break;
-            }
-        }
-        if matches {
+        if offsets
+            .iter()
+            .any(|&i| ascii[i] == first && &ascii[i..i + n] == search_bytes)
+        {
             results.push(unsafe { String::from_utf8_unchecked(ascii.to_vec()) });
             if results.len() == limit {
                 break;
@@ -320,25 +381,34 @@ fn preview_dates(
 
 /// Date names contain only digits and hyphens. Match Foundation's useful
 /// localized-search behavior without treating superscript/circled numbers as digits.
-fn normalize_search(value: &str) -> String {
-    if value.is_ascii() {
-        return value.to_string();
+fn normalize_search<'a>(value: &'a str, normalized: &'a mut [u8; 10]) -> Option<&'a str> {
+    if value.len() <= 10 && value.is_ascii() {
+        return Some(value);
     }
-    value
-        .nfd()
-        .filter_map(|c| {
-            if is_combining_mark(c) || get_general_category(c) == GeneralCategory::Format {
-                return None;
+    let mut len = 0;
+    for scalar in value.chars() {
+        let mut invalid = false;
+        // Canonical reordering is unnecessary: we discard combining marks
+        // and only retain ASCII digits and hyphens, all with combining class 0.
+        decompose_canonical(scalar, |c| {
+            if invalid || is_combining_mark(c) {
+                return;
             }
-            if get_general_category(c) == GeneralCategory::DecimalNumber {
-                // Styled mathematical digits are compatibility characters, not a
-                // localized keyboard digit. Foundation keeps their distinction.
-                let original = c.to_string();
-                if !('０'..='９').contains(&c) && original.nfkc().collect::<String>() != original
+            let category = get_general_category(c);
+            if category == GeneralCategory::Format {
+                return;
+            }
+            let byte = if c.is_ascii_digit() || c == '-' {
+                c as u8
+            } else if category == GeneralCategory::DecimalNumber {
+                // Keep styled mathematical digits distinct from localized digits.
+                let mut utf8 = [0; 4];
+                if !('０'..='９').contains(&c)
+                    && !c.encode_utf8(&mut utf8).nfkc().eq(std::iter::once(c))
                 {
-                    return Some(c);
+                    invalid = true;
+                    return;
                 }
-                // Unicode Nd sets are consecutive zero-through-nine runs (some adjacent).
                 let mut first = c as u32;
                 while first > 0
                     && char::from_u32(first - 1)
@@ -346,14 +416,25 @@ fn normalize_search(value: &str) -> String {
                 {
                     first -= 1;
                 }
-                return char::from_u32(u32::from(b'0') + ((c as u32 - first) % 10));
+                b'0' + (((c as u32) - first) % 10) as u8
+            } else if c == '－' {
+                b'-'
+            } else {
+                invalid = true;
+                return;
+            };
+            if let Some(slot) = normalized.get_mut(len) {
+                *slot = byte;
+                len += 1;
+            } else {
+                invalid = true;
             }
-            if ('！'..='～').contains(&c) {
-                return char::from_u32(c as u32 - 0xfee0);
-            }
-            Some(c)
-        })
-        .collect()
+        });
+        if invalid {
+            return None;
+        }
+    }
+    std::str::from_utf8(&normalized[..len]).ok()
 }
 
 #[derive(Debug, Default, Clone, Serialize, Deserialize, PartialEq, Eq)]

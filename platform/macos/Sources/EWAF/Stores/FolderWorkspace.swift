@@ -21,7 +21,9 @@ final class FolderWorkspace {
     var showImporter = false
     var showConfirmation = false
     var showResult = false
-    private var createAfterSelection = false
+    private var pickerPlan: FolderPlan?
+    private var confirmationPlan: FolderPlan?
+    var confirmationCount: Int { confirmationPlan?.count ?? 0 }
     private var operation: Task<Void, Never>?
     private let service = FolderService()
     private var planGeneration = UUID()
@@ -38,7 +40,13 @@ final class FolderWorkspace {
         self.previewRows = previewRows ?? { plan, query in await service.preview(plan, matching: query) }
     }
 
-    var canCreate: Bool { !isCreating && !isPlanning && (plan?.count ?? 0) > 0 }
+    var canCreate: Bool { creationPlan != nil }
+
+    private var creationPlan: FolderPlan? {
+        guard !isCreating, !isPlanning, let plan, plan.count > 0,
+              plan.start == start, plan.end == end, plan.weekday == weekday else { return nil }
+        return plan
+    }
 
     func reconcileSelection() {
         if let current = selectedName {
@@ -94,21 +102,48 @@ final class FolderWorkspace {
     }
 
     func requestCreation() {
-        guard canCreate else { return }
-        if plan?.requiresConfirmation == true { showConfirmation = true }
-        else { selectDestinationOrCreate() }
+        guard let plan = creationPlan, !showImporter, !showConfirmation else { return }
+        if plan.requiresConfirmation {
+            confirmationPlan = plan
+            showConfirmation = true
+        } else {
+            selectDestinationOrCreate(for: plan)
+        }
     }
 
-    func selectDestinationOrCreate() {
-        if destination == nil { createAfterSelection = true; showImporter = true }
-        else { create() }
+    func confirmCreation() {
+        guard let plan = confirmationPlan else { return }
+        confirmationPlan = nil
+        selectDestinationOrCreate(for: plan)
+    }
+
+    func cancelCreationConfirmation() {
+        confirmationPlan = nil
+    }
+
+    private func selectDestinationOrCreate(for requested: FolderPlan) {
+        guard creationPlan == requested, !showImporter else { return }
+        if destination == nil {
+            pickerPlan = requested
+            showImporter = true
+        } else {
+            create(matching: requested)
+        }
+    }
+
+    func cancelDestinationSelection() {
+        pickerPlan = nil
     }
 
     func selectedDestination(_ result: Result<[URL], Error>) {
-        defer { createAfterSelection = false }
+        let requested = pickerPlan
+        pickerPlan = nil
         switch result {
         case .success(let urls):
-            if let first = urls.first { destination = first; if createAfterSelection { create() } }
+            if let first = urls.first {
+                destination = first
+                if let requested { create(matching: requested) }
+            }
         case .failure(let error):
             if (error as NSError).code != NSUserCancelledError {
                 status = "The folder could not be opened. Please choose it again."
@@ -116,8 +151,9 @@ final class FolderWorkspace {
         }
     }
 
-    func create() {
-        guard canCreate, let plan, let destination else { return }
+    func create(matching requested: FolderPlan? = nil) {
+        guard let plan = creationPlan, let destination,
+              requested == nil || requested == plan else { return }
         isCreating = true
         Self.activeCreations += 1
         progress = CreationResult()
@@ -156,6 +192,21 @@ final class FolderWorkspace {
         guard isCreating else { return }
         announceAccessibility("Canceling folder creation…")
         operation?.cancel()
+    }
+
+    /// Apply both dates only after validation; report the same error to the
+    /// inline sheet and the native accessibility announcement channel.
+    func applyExactDates(start inputStart: String, end inputEnd: String) -> String? {
+        do {
+            let (first, last) = try validateExactDates(start: inputStart, end: inputEnd)
+            start = first
+            end = last
+            return nil
+        } catch {
+            let message = error.localizedDescription
+            announceAccessibility(message)
+            return message
+        }
     }
 
     func announceAccessibility(_ text: String) {

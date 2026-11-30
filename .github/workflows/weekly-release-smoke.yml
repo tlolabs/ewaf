@@ -58,7 +58,7 @@ jobs:
         working-directory: source
     env:
       CARGO_TERM_COLOR: always
-      RUSTUP_TOOLCHAIN: 1.99.1
+      RUSTUP_TOOLCHAIN: 1.100.0
       EWAF_UPDATE_CHANNEL: development
       SMOKE_TARGET: ${{ matrix.target }}
     steps:
@@ -72,7 +72,7 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
         with:
-          toolchain: '1.99.1'
+          toolchain: '1.100.0'
 
       - name: Install Linux build and display dependencies
         if: runner.os == 'Linux'

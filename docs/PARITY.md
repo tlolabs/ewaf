@@ -1,5 +1,39 @@
 # Current parity: shared Qt migration
 
+## Destination cancellation and localized year search (2026-11-26)
+
+| Area | Production macOS | Windows | Linux | Internal Mac ARM64 |
+| --- | --- | --- | --- | --- |
+| Canceling destination selection during creation setup | SwiftUI clears the pending creation request when the picker is canceled. A workspace test verifies that later choosing a destination creates no folders. | The shared Qt chooser already ends the creation request on cancel. Native execution was not run. | The shared Qt chooser already ends the creation request on cancel. Native execution was not run. | The shared Qt chooser cancellation test passed offscreen. |
+| Localized four-digit year searches | The shared Rust core normalizes the query before narrowing the scan to the matching year. The FFI regression passed on macOS ARM64. | The same core and ABI apply. Core and FFI cross-checks passed for x86_64 MSVC. | The same core and ABI apply. Core and FFI cross-checks passed for x86_64 GNU. | The shared Qt suite passed offscreen against the refreshed Rust library. |
+
+The macOS workspace test exercised the cancellation callback and filesystem result
+headlessly. Interactive use of the native folder picker and native Windows/Linux
+execution were not verified. The localized search regression checks result limits,
+plan counts, confirmation, and equivalence to ASCII input through the public ABI.
+
+## Year-only preview performance (2026-11-26)
+
+| Area | Production macOS | Windows/Linux | Internal Mac ARM64 |
+| --- | --- | --- | --- |
+| Four ASCII digits in the preview search | Shared Rust limits the weekly scan to the matching year; native Swift-to-Rust headless verification passed | Same Rust implementation through the unchanged C ABI; x86_64 target checks passed, native execution not run | Same Rust behavior; Qt UI not run |
+
+Weekday selection, chronological order, preview limits, localized search and the full
+creation plan are unchanged. Full SwiftPM integration was blocked by the manifest
+sandbox; the native Swift check compiled the production core adapter with the
+freshly built Rust archive without launching the app.
+
+## Headless audit corrections (2026-11-19)
+
+| Area | Production macOS | Windows/Linux | Internal Mac ARM64 |
+| --- | --- | --- | --- |
+| Date preview search | Shared Rust resolves exact dates by weekly range membership and restricts substring comparisons to compatible positions | Same Rust implementation through the C ABI | Same Rust implementation |
+| Creation after input edits | Workspace admits creation only when the validated plan matches the current dates and weekday | Qt already invalidates the plan when the input range or weekday changes | Same Qt invalidation |
+| Preview during creation | Swift filtering continues independently of creation | Qt applies pending search results while preserving the creation status and using the full plan | Same Qt behavior, exercised with a headless workspace fixture |
+| Update backup location | Sparkle handles macOS updates | Windows uses MSI. Linux reports the retained AppImage backup by its durable filesystem path | Production updating disabled |
+
+Rust behavior and ABI checks ran on macOS ARM64. A standalone Swift harness exercised the creation guard without the Observation macro. SwiftPM integration, native Windows and Linux execution, Linux AppImage backup reporting, GUI behavior, and package qualification remain unverified.
+
 ## Version 1.0.8 audit corrections (2026-11-16)
 
 | Area | Production macOS | Windows/Linux | Internal Mac ARM64 |

@@ -4,6 +4,19 @@ All notable changes to EWAF will be recorded here. Entries follow [Keep a Change
 
 ## [Unreleased]
 
+## [1.0.9] - 2026-11-29
+
+### Fixed
+
+- Clear pending folder creation when destination selection is canceled on macOS, and verify that the plan still matches the current date inputs before creating folders.
+- Keep Qt preview searches responsive during folder creation while preserving progress and status.
+- Report the retained Linux AppImage backup using a path that remains usable after the update finishes.
+
+### Changed
+
+- Narrow localized year searches to the matching year and skip impossible matches for other date queries.
+- Update Rust dependencies and the locked toolchain used by local builds and the weekly Linux and Windows workflow.
+
 ## [1.0.8] - 2026-11-16
 
 ### Fixed
@@ -53,7 +66,9 @@ See the [1.0.5 release notes](docs/releases/1.0.5.md) for platform and verificat
 
 See the [1.0.4 release notes](docs/releases/1.0.4.md). Historical changes are not reconstructed here.
 
-[Unreleased]: https://github.com/tlolabs/ewaf/compare/v1.0.7...HEAD
+[Unreleased]: https://github.com/tlolabs/ewaf/compare/v1.0.9...HEAD
+[1.0.9]: https://github.com/tlolabs/ewaf/compare/v1.0.8...v1.0.9
+[1.0.8]: https://github.com/tlolabs/ewaf/compare/v1.0.7...v1.0.8
 [1.0.7]: https://github.com/tlolabs/ewaf/compare/v1.0.6...v1.0.7
 [1.0.6]: https://github.com/tlolabs/ewaf/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/tlolabs/ewaf/compare/v1.0.4...v1.0.5

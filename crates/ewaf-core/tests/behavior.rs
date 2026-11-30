@@ -166,6 +166,7 @@ fn exact_date_search_preserves_normalization_duplicates_and_limits() {
         }
     }
     for query in [
+        "08-27-2026", // Before the first selected date.
         "09-11-2026", // Different weekday.
         "09-24-2026", // Outside the range.
         "02-30-2026", // Invalid civil date.
@@ -180,6 +181,14 @@ fn exact_date_search_preserves_normalization_duplicates_and_limits() {
                 .is_empty(),
             "{query}"
         );
+    }
+    for (query, weekday) in [("01-01-0001", 2), ("12-31-9999", 6)] {
+        let matching = Plan::preview_request(&request(query, query, weekday), query, 200).unwrap();
+        assert_eq!(matching.count, 1);
+        assert_eq!(matching.dates, [query]);
+        let empty = Plan::preview_request(&request(query, query, 5), query, 200).unwrap();
+        assert_eq!(empty.count, 0);
+        assert!(empty.dates.is_empty());
     }
 }
 #[test]

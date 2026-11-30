@@ -52,11 +52,7 @@ struct ExactDatesView: View {
     }
 
     private func apply() {
-        do {
-            let (first, last) = try validateExactDates(start: start, end: end)
-            workspace.start = first
-            workspace.end = last
-            dismiss()
-        } catch { self.error = error.localizedDescription }
+        error = workspace.applyExactDates(start: start, end: end)
+        if error == nil { dismiss() }
     }
 }

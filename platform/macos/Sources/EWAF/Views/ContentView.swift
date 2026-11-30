@@ -48,9 +48,12 @@ struct ContentView: View {
         }
         .fileImporter(isPresented: $workspace.showImporter, allowedContentTypes: [.folder], allowsMultipleSelection: false) {
             workspace.selectedDestination($0)
+        } onCancellation: {
+            workspace.cancelDestinationSelection()
         }
-        .confirmationDialog("Create \(workspace.plan?.count ?? 0) folders?", isPresented: $workspace.showConfirmation, titleVisibility: .visible) {
-            Button("Continue") { workspace.selectDestinationOrCreate() }
+        .confirmationDialog("Create \(workspace.confirmationCount) folders?", isPresented: $workspace.showConfirmation, titleVisibility: .visible) {
+            Button("Continue") { workspace.confirmCreation() }
+            Button("Cancel", role: .cancel) { workspace.cancelCreationConfirmation() }
         } message: {
             Text("This is a large operation. Existing folders and their contents will be preserved. You can cancel while it runs.")
         }

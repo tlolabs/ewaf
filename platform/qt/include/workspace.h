@@ -109,6 +109,7 @@ private:
     bool m_closed = false;
     bool m_confirmation = false;
     bool m_planValid = false;
+    bool m_refreshMayUpdateStatus = true;
     PlanInput m_plan;
     QStringList m_preview;
     CreationWorker *m_worker = nullptr;

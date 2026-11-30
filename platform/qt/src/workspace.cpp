@@ -141,6 +141,7 @@ void Workspace::refreshAsync() {
     }
 
     int current = ++m_generation;
+    m_refreshMayUpdateStatus = true;
     QString first = m_start;
     QString last = m_end;
     quint32 day = Days[m_weekday];
@@ -166,13 +167,19 @@ void Workspace::refreshAsync() {
             return;
         }
 
+        const auto publishError = [this](const QString &message) {
+            // An obsolete search failure must not invalidate the plan used
+            // by creation or discard the creation result.
+            if (!m_refreshMayUpdateStatus) return;
+            m_status = message;
+            m_planValid = false;
+            m_total = 0;
+            m_preview.clear();
+        };
         try {
             QJsonObject res = watcher->result();
             if (res.contains(QStringLiteral("error"))) {
-                m_status = res.value(QStringLiteral("error")).toString();
-                m_planValid = false;
-                m_total = 0;
-                m_preview.clear();
+                publishError(res.value(QStringLiteral("error")).toString());
             } else {
                 m_plan.start = res.value(QStringLiteral("start")).toString();
                 m_plan.end = res.value(QStringLiteral("end")).toString();
@@ -188,19 +195,18 @@ void Workspace::refreshAsync() {
                     m_preview.append(item.toString());
                 }
 
-                if (m_total == 0) {
-                    m_status = QStringLiteral("No matching dates. Choose a wider range or another weekday.");
-                } else if (m_preview.isEmpty()) {
-                    m_status = QStringLiteral("No search matches. Creation still uses the full date range.");
-                } else {
-                    m_status = QStringLiteral("Review your folders, then choose Create Folders.");
+                if (m_refreshMayUpdateStatus) {
+                    if (m_total == 0) {
+                        m_status = QStringLiteral("No matching dates. Choose a wider range or another weekday.");
+                    } else if (m_preview.isEmpty()) {
+                        m_status = QStringLiteral("No search matches. Creation still uses the full date range.");
+                    } else {
+                        m_status = QStringLiteral("Review your folders, then choose Create Folders.");
+                    }
                 }
             }
         } catch (const std::exception &e) {
-            m_status = QString::fromUtf8(e.what());
-            m_planValid = false;
-            m_total = 0;
-            m_preview.clear();
+            publishError(QString::fromUtf8(e.what()));
         }
 
         state();
@@ -291,7 +297,9 @@ void Workspace::create() {
     if (m_closed) return;
 
     m_busy = true;
-    ++m_generation;
+    // A pending search still supplies the preview for this plan. Creation
+    // owns the status even if those search results arrive after completion.
+    m_refreshMayUpdateStatus = false;
     m_processed = 0;
     state();
 

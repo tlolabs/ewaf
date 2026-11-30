@@ -256,10 +256,17 @@ impl Transaction {
             .prefix("ewaf-previous-")
             .suffix(".AppImage")
             .tempfile_in(parent)?;
+        // Report a path that survives closing the Linux directory descriptor.
+        let backup = self.original_parent.join(
+            previous
+                .path()
+                .file_name()
+                .ok_or("Missing AppImage backup filename")?,
+        );
         std::io::copy(&mut original, &mut previous)?;
         previous.as_file().set_permissions(initial.permissions())?;
         previous.as_file().sync_all()?;
-        let (_, backup) = previous.keep()?;
+        previous.keep()?;
         self.directory.sync_all()?;
         let current = fs::symlink_metadata(target)?;
         if current.ino() != initial.ino()
@@ -334,6 +341,7 @@ mod tests {
             .commit(staged, &a)
             .unwrap();
         assert_eq!(fs::read(&target).unwrap(), image(b"new"));
+        assert_eq!(backup.parent(), target.parent());
         assert_eq!(fs::read(backup).unwrap(), old);
     }
     #[test]

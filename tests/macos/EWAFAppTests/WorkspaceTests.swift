@@ -34,6 +34,28 @@ final class WorkspaceTests: XCTestCase {
         XCTAssertTrue(value.canCreate)
     }
 
+    func testInputChangesDisableCreationBeforeRefresh() async throws {
+        let value = try workspace()
+        await value.refresh()
+        XCTAssertTrue(value.canCreate)
+
+        let originalStart = value.start
+        value.start = try CivilDate(folderName: "09-04-2026")
+        XCTAssertFalse(value.canCreate)
+        value.start = originalStart
+
+        let originalEnd = value.end
+        value.end = try CivilDate(folderName: "09-16-2026")
+        XCTAssertFalse(value.canCreate)
+        value.end = originalEnd
+
+        value.weekday = .friday
+        XCTAssertFalse(value.canCreate)
+        value.requestCreation()
+        XCTAssertFalse(value.showImporter)
+        XCTAssertFalse(value.isCreating)
+    }
+
     func testCreationRequiresLargeRangeConfirmationBeforeOpeningChooser() async throws {
         let value = try workspace()
         value.start = try CivilDate(folderName: "01-01-2020")
@@ -43,6 +65,28 @@ final class WorkspaceTests: XCTestCase {
         XCTAssertTrue(value.showConfirmation)
         XCTAssertFalse(value.showImporter)
         XCTAssertFalse(value.isCreating)
+    }
+
+    func testCancelingCreationChooserLeavesLaterDestinationSelectionIdle() async throws {
+        let destination = FileManager.default.temporaryDirectory.appendingPathComponent("EWAF-workspace-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: destination) }
+        let value = try workspace()
+        await value.refresh()
+        value.requestCreation()
+        XCTAssertTrue(value.showImporter)
+
+        value.showImporter = false
+        value.cancelDestinationSelection()
+        XCTAssertNil(value.destination)
+
+        value.showImporter = true
+        value.showImporter = false
+        value.selectedDestination(.success([destination]))
+        XCTAssertEqual(value.destination, destination)
+        XCTAssertFalse(value.isCreating)
+        try await waitForCreation(value)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: destination.path()), [])
     }
 
     func testDestinationSelectionCompletesRequestedCreationAndRetry() async throws {

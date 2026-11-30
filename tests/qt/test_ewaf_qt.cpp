@@ -32,8 +32,10 @@
 #include <QPushButton>
 #include <QPointer>
 #include <QProcessEnvironment>
+#include <QSemaphore>
 #include <QStandardPaths>
 #include <QStyleHints>
+#include <QThreadPool>
 #include <QTimer>
 #include <QToolButton>
 #include <QUuid>
@@ -91,6 +93,39 @@ static void waitForOperation(Workspace *ws) {
     QObject::connect(ws, &Workspace::operationCompleted, &loop, &QEventLoop::quit);
     QTimer::singleShot(10000, &loop, &QEventLoop::quit);
     loop.exec();
+}
+
+static void testPendingSearchThroughCreation() {
+    QTemporaryDir destination;
+    check(destination.isValid(), "Temporary destination for pending search");
+    MemoryPreferences preferences;
+    MockDialogs dialogs;
+    dialogs.folder = destination.path();
+    Workspace workspace(&dialogs, &preferences);
+    workspace.setStart(QStringLiteral("09-03-2026"));
+    workspace.setEnd(QStringLiteral("09-17-2026"));
+    waitForRefresh(&workspace);
+    check(workspace.preview().size() == 3 && workspace.choose(), "Unfiltered plan and destination");
+
+    // Hold the search until after creation so an obsolete status overwrite
+    // cannot pass depending on the scheduling order of the two workers.
+    auto *pool = QThreadPool::globalInstance();
+    const int previousMax = pool->maxThreadCount();
+    pool->setMaxThreadCount(1);
+    QSemaphore releaseSearch;
+    pool->start([&] { releaseSearch.acquire(); });
+
+    workspace.setSearch(QStringLiteral("09-10"));
+    workspace.create();
+    waitForOperation(&workspace);
+    const auto summary = workspace.status();
+    releaseSearch.release();
+    waitForRefresh(&workspace);
+    pool->setMaxThreadCount(previousMax);
+
+    check(workspace.processed() == 3, "Creation uses the complete plan");
+    check(workspace.preview() == QStringList{QStringLiteral("09-10-2026")}, "Pending search publishes after creation");
+    check(workspace.status() == summary, "Late search preserves the creation summary");
 }
 
 static void delay(int ms) {
@@ -311,6 +346,8 @@ int main(int argc, char *argv[]) {
         waitForRefresh(&workspace);
         check(!workspace.canCreate(), "Invalid range cannot reuse a cached plan");
     });
+
+    runCase("pending search survives creation and preserves its summary", testPendingSearchThroughCreation);
 
     runCase("invalid dates and latest asynchronous request", [&]() {
         model->setStart(QStringLiteral("02-29-2025"));
