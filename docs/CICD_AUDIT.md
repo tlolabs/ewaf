@@ -100,9 +100,9 @@ values were not accessible.
   releases retain their version rules. Release notes and tagged attestations
   are reconciled separately. The Qt reference and macOS icon recheck do not
   delay any platform publisher.
-- Developer ID/notarization and Azure signing are no longer mandatory for
-  direct packages. The authenticated update verification boundary is
-  unchanged; the direct release workflow does not create an update manifest.
+- The direct release workflow does not create an update manifest.
+  macOS distribution retains its Developer ID and notarization policy;
+  Windows ZIPs are direct downloads for manual installation.
 - Failed native jobs receive one automatic retry. Workflow-run reports update
   the consolidated failure issue with new, persistent and resolved statuses
   per branch or tag, so unrelated passing runs cannot clear proposal failures.
