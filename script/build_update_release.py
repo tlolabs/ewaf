@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble/sign one six-target stable release; verify every byte before draft upload."""
+"""Assemble/sign one four-target authenticated macOS/Linux release; verify every byte before draft upload."""
 import argparse, base64, datetime, hashlib, json, os, shutil, subprocess, uuid, xml.etree.ElementTree as X
 from pathlib import Path
 from version import ROOT, VERSION
@@ -14,7 +14,7 @@ for candidate in directory.iterdir():
 trust = json.loads((ROOT / 'updates/trust.json').read_text())
 if not os.environ.get('GITHUB_REF_NAME') == 'v' + VERSION:
     raise SystemExit('Stable tag must match Cargo version')
-if not (trust['keys'] and all((trust[k] for k in ('macos_team_id', 'windows_publisher')))):
+if not (trust['keys'] and trust['macos_team_id']):
     raise SystemExit('Enroll production public trust first')
 seed = os.environ.get('TLO_UPDATE_SIGNING_SEED')
 if not (seed and len(base64.b64decode(seed, validate=True)) == 32):
@@ -23,7 +23,7 @@ sign = ROOT / 'build/sparkle/2.9.6/bin/sign_update'
 subprocess.run([str(ROOT / 'script/prepare_sparkle.sh')], check=True, stdout=subprocess.DEVNULL)
 now = datetime.datetime.now(datetime.timezone.utc)
 manifest = dict(schema=1, application_id=trust['application_id'], repository=trust['repository'], version=VERSION, tag='v' + VERSION, channel='stable', draft=False, published_at=now.isoformat(), expires_at=int(now.timestamp()) + 90 * 86400, release_notes_url=f"https://github.com/{trust['repository']}/releases/tag/v{VERSION}", restart_required=True, migration=None, artifacts=[])
-for platform, extension in [('macos', 'zip'), ('windows', 'msi'), ('linux', 'AppImage')]:
+for platform, extension in [('macos', 'zip'), ('linux', 'AppImage')]:
     for arch in ['x64', 'arm64']:
         filename = f'ewaf-{VERSION}-{platform}-{arch}.{extension}'
         path = directory / filename

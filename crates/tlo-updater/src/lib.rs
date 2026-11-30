@@ -23,6 +23,8 @@ pub struct Trust {
     pub repository: String,
     pub keys: BTreeMap<String, String>,
     pub macos_team_id: String,
+    // Retain legacy trust decoding and verification; EWAF no longer enrolls this field.
+    #[serde(default)]
     pub windows_publisher: String,
 }
 impl Trust {

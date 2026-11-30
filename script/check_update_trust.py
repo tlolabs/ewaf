@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Production preflight: never treat missing enrollment as an unsigned-release fallback."""
-import base64, json, os, re
+import base64, json, re
 from pathlib import Path
 root = Path(__file__).resolve().parent.parent
 trust = json.loads((root / 'updates/trust.json').read_text())
@@ -13,6 +13,4 @@ for key in trust['keys'].values():
         raise SystemExit('Release security verification failed')
 if not re.fullmatch('[A-Z0-9]{10}', trust['macos_team_id']):
     raise SystemExit('Enroll Apple team identity')
-if not trust['windows_publisher'].startswith('CN='):
-    raise SystemExit('Enroll exact Azure certificate subject')
 print('Production public update trust is configured')

@@ -47,7 +47,7 @@ values were not accessible.
   an enrolled EWAF update key, Apple and Windows identities, and
   `WINDOWS_DISTRIBUTION_APPROVED=true`.
 - The tag release workflow requires macOS Developer ID and notarization
-  credentials, Azure Windows signing credentials, and the update-manifest
+  credentials, a now-retired Windows credential gate, and the update-manifest
   signing seed. `script/build_update_release.py` requires all six verified
   platform receipts and signs the manifest and Sparkle feeds. These steps are
   not optional for the existing authenticated updater path.

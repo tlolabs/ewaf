@@ -166,7 +166,7 @@ def render_body(state, run, timestamp):
         "or dependency checks, when added, must be reported here without becoming a release gate.",
         "",
         "## External and authenticated-update restrictions",
-        "- `updates/trust.json` has no enrolled update key, Apple team identity or Windows publisher. "
+        "- `updates/trust.json` has no enrolled update key or Apple team identity. "
         "The signed updater must continue to fail closed.",
         "- The historical WinUI distribution concern was resolved by the Qt migration; "
         "it is not a Windows release approval gate.",

@@ -15,18 +15,26 @@ fn staging_directory(path: &std::path::Path) -> Result<std::path::PathBuf> {
     Ok(path.canonicalize()?)
 }
 
+fn manual_download_only(platform: &str) -> bool {
+    platform == "windows"
+}
+
 fn run() -> Result<serde_json::Value> {
     let args: Vec<String> = std::env::args().collect();
     let command = args.get(1).map(String::as_str).unwrap_or("check");
     let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs();
+    let manual_only = manual_download_only(std::env::consts::OS);
     if command == "due" {
         let n = |i: usize| args.get(i).and_then(|v| v.parse().ok()).unwrap_or(0);
         return Ok(
-            serde_json::json!({"due":tlo_updater::should_check(now,n(2),n(3),n(4)!=0,false)}),
+            serde_json::json!({"due":!manual_only && tlo_updater::should_check(now,n(2),n(3),n(4)!=0,false)}),
         );
     }
     if command == "version" {
         return Ok(serde_json::json!({"version":env!("CARGO_PKG_VERSION")}));
+    }
+    if manual_only {
+        return Err("Updates on Windows are manual. Download EWAF from https://github.com/tlolabs/ewaf/releases".into());
     }
     if option_env!("EWAF_UPDATE_CHANNEL") != Some("stable") {
         return Err("Updates are disabled in this development build; install an official stable EWAF release".into());
@@ -38,7 +46,6 @@ fn run() -> Result<serde_json::Value> {
     let os = args.get(2).ok_or("OS version is required")?;
     let platform = match std::env::consts::OS {
         "macos" => "macos",
-        "windows" => "windows",
         "linux" => "linux",
         _ => return Err("Unsupported OS".into()),
     };
@@ -106,6 +113,12 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn only_windows_uses_manual_downloads() {
+        assert!(manual_download_only("windows"));
+        assert!(!manual_download_only("linux"));
+        assert!(!manual_download_only("macos"));
+    }
     #[test]
     fn caller_owned_staging_accepts_native_absolute_directory() {
         let directory = tempfile::tempdir().unwrap();

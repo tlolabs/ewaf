@@ -62,6 +62,27 @@ fn valid_newer_numeric_semver() {
         .is_some());
 }
 #[test]
+fn missing_legacy_publisher_allows_linux_but_rejects_windows_artifacts() {
+    let (trust, mut manifest) = fixture();
+    let mut public_trust = serde_json::to_value(trust).unwrap();
+    public_trust
+        .as_object_mut()
+        .unwrap()
+        .remove("windows_publisher");
+    let current_trust: Trust = serde_json::from_value(public_trust).unwrap();
+    assert!(verify(&sign(&manifest), &current_trust, NOW).is_ok());
+
+    let original = &mut manifest.artifacts[0];
+    original.platform = "windows".into();
+    original.format = "msi".into();
+    original.filename = "test-2.10.0-windows-x64.msi".into();
+    original.url = current_trust.asset_url("2.10.0", &original.filename);
+    for signer in ["", "CN=TLO"] {
+        manifest.artifacts[0].signer = signer.into();
+        assert!(verify(&sign(&manifest), &current_trust, NOW).is_err());
+    }
+}
+#[test]
 fn same_older_and_no_matching_target() {
     let (t, m) = fixture();
     let r = verify(&sign(&m), &t, NOW).unwrap();

@@ -56,6 +56,13 @@ void UpdateCoordinator::startCheck(MainWindow *window, bool manual) {
         return;
     }
 
+#ifdef Q_OS_WIN
+    if (manual) {
+        QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/tlolabs/ewaf/releases")));
+    }
+    return;
+#endif
+
     m_targetWindow = window;
     m_manual = manual;
     m_state = State::Checking;

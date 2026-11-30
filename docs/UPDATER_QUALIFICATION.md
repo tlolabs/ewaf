@@ -1,6 +1,6 @@
 # Updater qualification record
 
-This is a historical checkpoint for `codex/updater-qualification`. The current Linux package-signing policy was changed later; use [UPDATING.md](UPDATING.md) and [CODE_SIGNING_POLICY.md](../CODE_SIGNING_POLICY.md) for active release gates.
+This is a historical checkpoint for `codex/updater-qualification`. Windows is now unsigned and manual-download only. This historical record is not active release policy; use [UPDATING.md](UPDATING.md) and [CODE_SIGNING_POLICY.md](../CODE_SIGNING_POLICY.md) for active release gates.
 
 Status on 2026-10-01: **not end-to-end qualified; no release tag authorized by the evidence below**. This record accompanies the `codex/updater-qualification` branch. Version remains 1.0.5. The complete development native matrix now passes on `380ca0481cb0af8de520b6fa695b461e483c05f9`. Production enrollment and a real signed A-to-B transition remain outstanding. A subsequent documentation-only commit records these results; it changes no tested executable source or workflow.
 
@@ -49,7 +49,7 @@ Final CI evidence:
 
 - Shared quality: formatting, warnings-as-errors Clippy, release CLI build, 34 Rust tests on Unix, four release configuration tests, four native receipt tests, version/icons, dependency inventory and regenerated notices passed.
 - macOS ARM64 and x64: 33 Swift unit/integration/lifecycle tests and all six XCTest UI tests per architecture passed, plus package validation and the separately invoked official Sparkle/shared-signer interoperability test. The earlier local XCTest failures remain recorded above; they were not waived or hidden.
-- Windows ARM64 and x64: 25 applicable Rust tests, real native signature/identity negative cases and READY/ABORT handshake, actual MSI installation and major upgrade, deliberately failed deferred transaction with rollback to the prior version, uninstall with user-content preservation, C#/Rust integration, WinUI accessibility/date-validation/confirmation smoke, and existing per-user install/remove tests passed. These are isolated test certificates and MSI fixtures, not Azure-signed production updater transitions.
+- Windows ARM64 and x64: 25 applicable Rust tests, real native signature/identity negative cases and READY/ABORT handshake, actual MSI installation and major upgrade, deliberately failed deferred transaction with rollback to the prior version, uninstall with user-content preservation, C#/Rust integration, WinUI accessibility/date-validation/confirmation smoke, and existing per-user install/remove tests passed. These are isolated test certificates and MSI fixtures, not historical production updater transitions.
 - Linux ARM64 and x64: 34 Rust tests, the expanded native GTK lifecycle suite, Debian package validation/install, and actual AppImage core plus native window/settings/icon-resource smoke passed. These are development AppImages, not production provenance or a published signed A-to-B update.
 
 Warnings observed: Xcode leaves already-signed Sparkle/XCTest binaries unstripped and skips App Intents metadata for targets without App Intents; GitHub reports older JavaScript action runtime deprecations; Xvfb reports unavailable DRI3 acceleration; AppImage tooling reports missing optional AppStream metadata. These are recorded separately from the fatal local GDK warning and failed native qualification attempts. EWAF has no media-processing test suite.
@@ -62,7 +62,6 @@ Owner-controlled enrollment must provide:
 
 - An EWAF-specific Ed25519 public key in `updates/trust.json`, with its matching seed protected as `TLO_UPDATE_SIGNING_SEED`. Do not reuse a sibling application's key or put private material in Git.
 - The approved Apple team ID in public trust, and protected `MACOS_CERTIFICATE_P12_BASE64`, `MACOS_CERTIFICATE_PASSWORD`, `MACOS_KEYCHAIN_PASSWORD`, `MACOS_SIGNING_IDENTITY`, `NOTARY_APPLE_ID`, `NOTARY_APP_PASSWORD`, and `APPLE_TEAM_ID` for the production workflow.
-- The approved exact Windows certificate publisher in public trust; `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` secrets; and `AZURE_SIGNING_ENDPOINT`, `AZURE_SIGNING_ACCOUNT`, `AZURE_SIGNING_PROFILE` variables for the existing Azure signing account.
 - The historical WinUI distribution concern was resolved by replacing that application with the shared Qt presentation. It is not a current Windows distribution hold.
 - Optional protected signing secrets for a future authenticated update workflow. Direct-download publication does not use a protected environment or signing credentials. No manual environment reviewers or tag restrictions are required.
 
@@ -74,9 +73,8 @@ annotated-tag requirement or required status check applies to direct releases.
 The current direct-release workflow does not create `update-manifest.json`,
 appcasts or authenticated updater receipts.
 
-The six-target evidence described here applies only to a future authenticated
-updater release. Its manifest requires all six final artifacts and receipts
-from the same commit. If one target fails, no signed update manifest can be
+At this historical checkpoint, all six artifacts and receipts from the same
+commit were required. Current authenticated release tooling now excludes Windows. If one target fails, no signed update manifest can be
 assembled, but successfully verified direct-download packages are not held
 back. The updater must remain fail-closed until the EWAF trust key and platform
 identities are enrolled. Direct Windows downloads are published after Windows

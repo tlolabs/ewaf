@@ -5,13 +5,13 @@ from pathlib import Path
 from version import ROOT, VERSION
 p = argparse.ArgumentParser()
 p.add_argument('artifact', type=Path)
-p.add_argument('--platform', choices=['macos', 'windows', 'linux'], required=True)
+p.add_argument('--platform', choices=['macos', 'linux'], required=True)
 p.add_argument('--arch', choices=['x64', 'arm64'], required=True)
 a = p.parse_args()
 trust = json.loads((ROOT / 'updates/trust.json').read_text())
 artifact = a.artifact.resolve()
 digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
-signer = trust['macos_team_id'] if a.platform == 'macos' else trust['windows_publisher'] if a.platform == 'windows' else 'manifest-ed25519'
+signer = trust['macos_team_id'] if a.platform == 'macos' else 'manifest-ed25519'
 if not signer:
     raise SystemExit('Missing required platform identity')
 
@@ -39,10 +39,6 @@ if a.platform == 'macos':
         arches = run('lipo', '-archs', str(app / 'Contents/MacOS/EWAF')).strip()
         if not arches == {'arm64': 'arm64', 'x64': 'x86_64'}[a.arch]:
             raise SystemExit('Release security verification failed')
-elif a.platform == 'windows':
-    stage_arch = 'ARM64' if a.arch == 'arm64' else 'x64'
-    helper = ROOT / 'dist' / f'windows-{stage_arch}' / 'updater-installer/ewaf-installer.exe'
-    run(str(helper), '--verify-only', str(artifact), digest, signer, VERSION, a.arch)
 else:
     data = artifact.read_bytes()
     if not (data[:4] == b'\x7fELF' and int.from_bytes(data[18:20], 'little') == {'x64': 62, 'arm64': 183}[a.arch]):
@@ -72,6 +68,6 @@ else:
         if json.loads(embedded)['version'] != VERSION:
             raise SystemExit('Packaged updater version mismatch')
 source = os.environ.get('GITHUB_SHA') or run('git', 'rev-parse', 'HEAD').strip()
-receipt = dict(schema=1, application_id='com.tlolabs.ewaf', version=VERSION, source_commit=source, platform=a.platform, architecture=a.arch, sha256=digest, size=artifact.stat().st_size, signer=signer, minimum_os={'macos': '14.0', 'windows': '10.0.17763', 'linux': '2.39'}[a.platform], format={'macos': 'zip', 'windows': 'msi', 'linux': 'AppImage'}[a.platform])
+receipt = dict(schema=1, application_id='com.tlolabs.ewaf', version=VERSION, source_commit=source, platform=a.platform, architecture=a.arch, sha256=digest, size=artifact.stat().st_size, signer=signer, minimum_os={'macos': '14.0', 'linux': '2.39'}[a.platform], format={'macos': 'zip', 'linux': 'AppImage'}[a.platform])
 artifact.with_suffix(artifact.suffix + '.verified.json').write_text(json.dumps(receipt, indent=2) + '\n')
 print('Platform identity, package contents and version verified: ' + artifact.name)

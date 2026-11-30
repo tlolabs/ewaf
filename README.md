@@ -79,7 +79,7 @@ sudo apt-get install build-essential cmake qt6-base-dev qt6-base-dev-tools libqt
 
 This opens `dist/EWAF Qt Internal.app`. CI provides `internal-qt-reference-osx-arm64`; it is never a production Mac download and cannot use the production updater. Native macOS remains the default Run target.
 
-Development macOS artifacts are ad-hoc signed and Windows artifacts may be unsigned. First-launch trust prompts depend on OS policy. Replacing the app preserves generated folders and native preferences.
+Development macOS artifacts are ad-hoc signed. Windows artifacts are unsigned, best-effort manual downloads; first-launch trust prompts depend on OS policy. Replacing the app preserves generated folders and native preferences.
 
 See [building](docs/BUILDING.md), [behavior](docs/BEHAVIOR.md), [architecture](docs/ARCHITECTURE.md), [testing](docs/TESTING.md), [releasing](docs/RELEASING.md), [dependencies](docs/DEPENDENCIES.md) and [changelog](CHANGELOG.md).
 

@@ -54,14 +54,6 @@ Copy-Item docs/DEPENDENCIES.md "$stage/DEPENDENCIES.md"
 New-Item -ItemType Directory -Force "$stage/Assets" | Out-Null
 Copy-Item "assets/icon/ewaf.ico" "$stage/Assets/ewaf.ico"
 
-if ($env:WINDOWS_CERTIFICATE_PATH) {
-    if (!$env:WINDOWS_CERTIFICATE_PASSWORD) { throw 'Signing certificate password is required.' }
-    $signtool=(Get-ChildItem "${env:ProgramFiles(x86)}/Windows Kits/10/bin/*/x64/signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1).FullName
-    if (!$signtool) { throw "Windows SDK signtool was not found." }
-    & $signtool sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /f $env:WINDOWS_CERTIFICATE_PATH /p $env:WINDOWS_CERTIFICATE_PASSWORD "$stage/EWAF.exe" "$stage/ewaf_ffi.dll"; Check-Exit
-    & $signtool verify /pa "$stage/EWAF.exe"; Check-Exit
-}
-
 # Record package-owned files so uninstall preserves any user-created folders.
 $stageRoot=(Resolve-Path $stage).Path
 $owned=@(Get-ChildItem $stageRoot -File -Recurse | Where-Object { $_.Name -ne 'install-manifest.json' } | ForEach-Object { $_.FullName.Substring($stageRoot.Length+1) })

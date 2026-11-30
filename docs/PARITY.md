@@ -321,3 +321,14 @@ independent direct-release upload, with unchanged scheduled new-tag/no-retry
 selection. macOS stays local and notarized. This does not change app behavior,
 UI parity, or updater trust. Local helper/static checks do not establish native
 Linux/Windows execution; that evidence awaits the scheduled runners.
+
+## Windows direct-download policy (2026-11-30)
+
+| Area | Production macOS | Windows | Linux | Internal Mac ARM64 |
+| --- | --- | --- | --- | --- |
+| Update delivery | Developer ID, notarization and Sparkle verification unchanged | Unsigned portable ZIP only; the manual update menu opens GitHub Releases and background checks are disabled | Existing signed-manifest/AppImage verification unchanged; direct downloads remain separate | No production update path |
+
+The production update assembler now includes only macOS and Linux receipts.
+Trust and receipt tests confirm unsigned Windows downloads cannot enter an
+authenticated feed. The shared Qt build and offscreen smoke were verified on
+macOS; native Windows packaging and behavior await Windows runners.
