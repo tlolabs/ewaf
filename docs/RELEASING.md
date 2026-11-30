@@ -1,7 +1,7 @@
 ## Current weekly distribution policy (2026-11-12)
 
 This section supersedes the historical push-triggered CI descriptions below.
-Sunday morning scheduled runs select new unattempted version tags only. The
+Wednesday morning scheduled runs select new unattempted version tags only. The
 existing baseline and attempt ledger are unchanged; failed attempts are not
 retried automatically. No push, PR, tag event or manual-dispatch builds run.
 
