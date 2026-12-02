@@ -1,0 +1,11 @@
+{
+  "bundles": {
+    "com.tlolabs.ewaf": {
+      "zip": {
+        "arm64": "EWAF-{version}-macos-arm64.zip",
+        "x86_64": "EWAF-{version}-macos-x86_64.zip",
+        "universal": "EWAF-{version}-macos-universal.zip"
+      }
+    }
+  }
+}
