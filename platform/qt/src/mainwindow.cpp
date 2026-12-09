@@ -63,8 +63,7 @@ static int clampDimension(const QString &key, int fallback, int minVal, int maxV
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent),
-      m_workspace(std::make_unique<Workspace>(this, &Preferences::store(), this)),
-      m_updateTimer(new QTimer(this)) {
+      m_workspace(std::make_unique<Workspace>(this, &Preferences::store(), this)) {
     setWindowTitle(Identity::title());
     int w = clampDimension(QStringLiteral("width"), 850, 640, 3000);
     int h = clampDimension(QStringLiteral("height"), 650, 480, 2000);
@@ -75,9 +74,12 @@ MainWindow::MainWindow(QWidget *parent)
     setupMenus();
 
     connect(m_workspace.get(), &Workspace::stateChanged, this, &MainWindow::onStateChanged);
+#ifndef Q_OS_WIN
+    m_updateTimer = new QTimer(this);
     connect(m_updateTimer, &QTimer::timeout, this, [this]() {
         UpdateCoordinator::check(this, false);
     });
+#endif
 
     onStateChanged();
 }
@@ -131,7 +133,12 @@ void MainWindow::setupMenus() {
     // Help Menu
     QMenu *helpMenu = menuBar->addMenu(tr("&Help"));
     helpMenu->addAction(tr("EWAF Help"), this, &MainWindow::onHelp);
+#ifdef Q_OS_WIN
+    helpMenu->addAction(tr("Download Updates"), this, &MainWindow::onUpdates)
+        ->setObjectName(QStringLiteral("DownloadUpdatesAction"));
+#else
     helpMenu->addAction(tr("Check for Updates\u2026"), this, &MainWindow::onUpdates);
+#endif
     helpMenu->addAction(tr("About EWAF"), this, &MainWindow::onAbout);
 }
 
@@ -329,8 +336,8 @@ void MainWindow::setupUi() {
     m_createBtn = new QPushButton(tr("Create Folders"));
     m_createBtn->setObjectName(QStringLiteral("CreateFolders"));
     m_createBtn->setAccessibleName(QStringLiteral("Create Folders"));
-    m_createBtn->setToolTip(tr("Create all previewed folders at the destination"));
-    m_createBtn->setAccessibleDescription(tr("Starts creating the folders in the selected destination directory."));
+    m_createBtn->setToolTip(tr("Create folders for all planned dates"));
+    m_createBtn->setAccessibleDescription(tr("Creates folders for all planned dates at the destination, even when the preview is filtered."));
     m_createBtn->setMinimumHeight(34);
     connect(m_createBtn, &QPushButton::clicked, this, [this]() {
         m_workspace->create();
@@ -505,7 +512,7 @@ void MainWindow::showEvent(QShowEvent *event) {
                 std::cout << "Qt packaged window, bindings and core passed." << std::endl;
                 close();
             });
-        } else if (qEnvironmentVariable("EWAF_TEST_SESSION").isEmpty()) {
+        } else if (m_updateTimer && qEnvironmentVariable("EWAF_TEST_SESSION").isEmpty()) {
             m_updateTimer->start(3600000); // 1 hour
             UpdateCoordinator::check(this, false);
         }
@@ -527,8 +534,10 @@ void MainWindow::closeEvent(QCloseEvent *event) {
     }
     for (auto *dialog : findChildren<QDialog *>()) dialog->reject();
     for (auto *menu : findChildren<QMenu *>()) menu->close();
-    m_updateTimer->stop();
-    UpdateCoordinator::instance()->cancelFor(this);
+    if (m_updateTimer) {
+        m_updateTimer->stop();
+        UpdateCoordinator::instance()->cancelFor(this);
+    }
     m_workspace->close();
 
     try {
@@ -653,7 +662,13 @@ void MainWindow::onAbout() {
 }
 
 void MainWindow::onUpdates() {
+#ifdef Q_OS_WIN
+    if (!QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/tlolabs/ewaf/releases")))) {
+        message(tr("Could Not Open Releases"), tr("Open github.com/tlolabs/ewaf/releases in your browser to download EWAF."));
+    }
+#else
     UpdateCoordinator::check(this, true);
+#endif
 }
 
 void MainWindow::showSettings() {
@@ -715,6 +730,11 @@ void MainWindow::showSettings() {
         combo->setCurrentIndex(idx);
         layout->addWidget(combo);
 
+#ifdef Q_OS_WIN
+        auto *updateNote = new QLabel(tr("Use Help > Download Updates to get a new version."), &dialog);
+        updateNote->setWordWrap(true);
+        layout->addWidget(updateNote);
+#else
         QCheckBox *autoCheck = new QCheckBox(tr("Automatically check for updates"), &dialog);
         autoCheck->setObjectName(QStringLiteral("AutomaticUpdatesCheck"));
         autoCheck->setAccessibleName(QStringLiteral("Automatically check for updates"));
@@ -731,6 +751,8 @@ void MainWindow::showSettings() {
             autoCheck->setChecked(Preferences::read(QStringLiteral("automaticUpdates"), QStringLiteral("1")) == QStringLiteral("1"));
             layout->addWidget(autoCheck);
         }
+
+#endif
 
         QHBoxLayout *btnBox = new QHBoxLayout();
         btnBox->addStretch();
@@ -752,7 +774,9 @@ void MainWindow::showSettings() {
 
             quint32 day = Workspace::Days[combo->currentIndex()];
             Preferences::write(QStringLiteral("defaultWeekday"), QString::number(day));
+#ifndef Q_OS_WIN
             Preferences::write(QStringLiteral("automaticUpdates"), autoCheck->isChecked() ? QStringLiteral("1") : QStringLiteral("0"));
+#endif
         }
 
         if (prevFocus) {

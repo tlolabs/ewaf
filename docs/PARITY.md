@@ -1,5 +1,16 @@
 # Current parity: shared Qt migration
 
+## Release audit corrections (2026-12-08)
+
+| Area | Production macOS | Windows | Linux | Internal Mac ARM64 |
+| --- | --- | --- | --- | --- |
+| Update controls | Sparkle controls and scheduling | Help opens GitHub Releases for manual downloads. Settings omits the automatic check and preserves the stored preference. Windows-only Qt regression covers the menu and settings. | Authenticated check, settings, and scheduling | Production updater disabled |
+| Creation scope | Native creation uses the current validated plan. Swift regressions cover confirmation and destination selection. | Qt explains that creation uses all planned dates even when search filters the preview. | Same Qt controls and plan behavior | Same shared Qt behavior |
+| Exact-date errors | SwiftUI requests an accessibility announcement when the error changes. Swift regression covers announcement selection. | Shared Qt accessibility events | Shared Qt accessibility events | Shared Qt accessibility events |
+
+The Windows-only regression requires a native Windows run. Offscreen and headless
+checks do not establish interactive picker or screen-reader acceptance.
+
 ## Destination cancellation and localized year search (2026-11-26)
 
 | Area | Production macOS | Windows | Linux | Internal Mac ARM64 |

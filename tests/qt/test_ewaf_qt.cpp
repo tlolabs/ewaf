@@ -13,6 +13,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QCalendarWidget>
+#include <QCheckBox>
 #include <QClipboard>
 #include <QComboBox>
 #include <QDialog>
@@ -1012,10 +1013,21 @@ int main(int argc, char *argv[]) {
         first->model()->create();
         check(!App::hasActiveWork() && first->model()->canCreate(), "Cancelled dialog left stale busy state");
 
+#ifdef Q_OS_WIN
+        const auto *download = first->findChild<QAction *>(QStringLiteral("DownloadUpdatesAction"));
+        check(download && download->text() == QStringLiteral("Download Updates"), "Manual download action is missing");
+        Preferences::write(QStringLiteral("automaticUpdates"), QStringLiteral("0"));
+#endif
         QTimer::singleShot(0, [&]() {
             check(App::hasActiveWork(), "Settings did not block updates");
             for (QWidget *top : QApplication::topLevelWidgets()) {
                 if (auto *dlg = qobject_cast<QDialog *>(top)) {
+                    const auto *autoCheck = dlg->findChild<QCheckBox *>(QStringLiteral("AutomaticUpdatesCheck"));
+#ifdef Q_OS_WIN
+                    check(!autoCheck, "Manual downloads must not expose an automatic update setting");
+#else
+                    check(autoCheck, "Update settings control is missing");
+#endif
                     if (auto *combo = dlg->findChild<QComboBox *>(QStringLiteral("DefaultWeekdayCombo"))) {
                         combo->setCurrentIndex(0);
                     }
@@ -1029,6 +1041,10 @@ int main(int argc, char *argv[]) {
         first->showSettings();
         check(Preferences::read(QStringLiteral("defaultWeekday"), QStringLiteral("5")) == QStringLiteral("2") && !App::hasActiveWork(), "Settings did not persist/close");
         check(Preferences::read(QStringLiteral("appearance"), QStringLiteral("system")) == QStringLiteral("dark"), "Appearance setting did persist");
+#ifdef Q_OS_WIN
+        check(Preferences::read(QStringLiteral("automaticUpdates"), QStringLiteral("1")) == QStringLiteral("0"),
+              "Windows Settings changed the stored automatic update preference");
+#endif
 
         first->close();
         second->close();

@@ -2,6 +2,7 @@
 import importlib.util
 import json
 from pathlib import Path
+import re
 import struct
 import tempfile
 import unittest
@@ -127,8 +128,13 @@ class NativeInventoryTests(unittest.TestCase):
             self.assertFalse((ROOT / item['original_path']).exists())
             checked += 1
         self.assertGreater(checked, 0)
-        self.assertEqual([p.name for p in (ROOT / '.github/workflows').glob('*.yml')],
-                         ['weekly-release-smoke.yml'])
+        active = ROOT / '.github/workflows'
+        self.assertEqual(sorted(p.name for p in active.glob('*.yml')),
+                         ['macos-release.yml', 'weekly-release-smoke.yml'])
+
+        workflow = (active / 'macos-release.yml').read_text()
+        event_block = workflow.split('\non:\n', 1)[1].split('\npermissions:', 1)[0]
+        self.assertEqual(re.findall(r'^  (\w+):', event_block, re.MULTILINE), ['workflow_dispatch'])
 
 
 if __name__ == '__main__':

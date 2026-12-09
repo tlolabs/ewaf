@@ -44,6 +44,11 @@ void UpdateCoordinator::check(MainWindow *window, bool manual) {
 }
 
 void UpdateCoordinator::startCheck(MainWindow *window, bool manual) {
+#ifdef Q_OS_WIN
+    // Windows releases are manual downloads. Keep the authenticated coordinator off this path.
+    Q_UNUSED(window);
+    Q_UNUSED(manual);
+#else
     if (!window || UpdateClient::isRunning() || App::hasActiveWork() || window->model()->isWorking() || window->model()->isClosed()) {
         return;
     }
@@ -55,13 +60,6 @@ void UpdateCoordinator::startCheck(MainWindow *window, bool manual) {
         }
         return;
     }
-
-#ifdef Q_OS_WIN
-    if (manual) {
-        QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/tlolabs/ewaf/releases")));
-    }
-    return;
-#endif
 
     m_targetWindow = window;
     m_manual = manual;
@@ -76,6 +74,7 @@ void UpdateCoordinator::startCheck(MainWindow *window, bool manual) {
         Preferences::write(QStringLiteral("updateLastAttempt"), QString::number(QDateTime::currentSecsSinceEpoch()));
         startWorker({QStringLiteral("check"), UpdateClient::osVersion()});
     }
+#endif
 }
 
 void UpdateCoordinator::startWorker(const QStringList &args, bool due) {

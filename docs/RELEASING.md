@@ -35,14 +35,15 @@ status checks and manual release approval are not required.
 | --- | --- | --- |
 | Stable | Exact `vMAJOR.MINOR.PATCH` matching Cargo | Published GitHub Release |
 | Prerelease | Matching `vMAJOR.MINOR.PATCH-beta.N` or `-rc.N` tag | Published GitHub prerelease |
-| Development | Eligible push to `main` or deliberate workflow dispatch | Automatic prerelease `dev-<full commit SHA>` with verified platform packages |
 
 No nightly channel is currently configured. Do not invent a nightly version or
 tag convention; adding one requires an established versioning rule.
 
 ## Nonblocking CI and independent publication
 
-The sole active workflow is `.github/workflows/weekly-release-smoke.yml`.
+Scheduled native builds run through `.github/workflows/weekly-release-smoke.yml`.
+See the [release audit loop](audits/RELEASE_AUDIT_LOOP.md) for an explicitly
+requested two-provider audit and local distribution.
 The former push-triggered release, retries, and diagnostic workflows were
 [archived](../.github/workflow-archive/2026-11-08/README.md) and are inactive.
 A failed platform build must not publish its artifact or block another

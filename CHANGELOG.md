@@ -4,6 +4,21 @@ All notable changes to EWAF will be recorded here. Entries follow [Keep a Change
 
 ## [Unreleased]
 
+## [1.0.10] - 2026-12-08
+
+### Fixed
+
+- Show manual update downloads in the Windows Help menu and remove the automatic-update control from Windows Settings.
+- Clarify in the Qt interface that folder creation uses all planned dates when search limits the preview.
+
+### Added
+
+- Document the Codex, Gemini, and Copilot release audit loop.
+
+### Security
+
+- Update serde_json to 1.0.157 to address three RustSec advisories and refresh the yanked Serde and pin-project-lite versions.
+
 ## [1.0.9] - 2026-11-29
 
 ### Fixed
@@ -66,7 +81,8 @@ See the [1.0.5 release notes](docs/releases/1.0.5.md) for platform and verificat
 
 See the [1.0.4 release notes](docs/releases/1.0.4.md). Historical changes are not reconstructed here.
 
-[Unreleased]: https://github.com/tlolabs/ewaf/compare/v1.0.9...HEAD
+[Unreleased]: https://github.com/tlolabs/ewaf/compare/v1.0.10...HEAD
+[1.0.10]: https://github.com/tlolabs/ewaf/compare/v1.0.9...v1.0.10
 [1.0.9]: https://github.com/tlolabs/ewaf/compare/v1.0.8...v1.0.9
 [1.0.8]: https://github.com/tlolabs/ewaf/compare/v1.0.7...v1.0.8
 [1.0.7]: https://github.com/tlolabs/ewaf/compare/v1.0.6...v1.0.7
