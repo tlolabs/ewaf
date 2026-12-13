@@ -3,23 +3,22 @@ members = ["crates/ewaf-core", "crates/ewaf-ffi", "crates/tlo-updater", "crates/
 resolver = "2"
 
 [workspace.package]
-version = "1.0.10"
+version = "1.0.11"
 edition = "2021"
 rust-version = "1.85"
 repository = "https://github.com/tlolabs/ewaf"
-homepage = "https://github.com/tlolabs/ewaf"
 authors = ["Thomas Lothian"]
 description = "Every Week a Folder — a TLO Labs open-source project"
 license = "GPL-3.0-or-later"
 
 [workspace.dependencies]
-chrono = { version = "0.4.45", default-features = false, features = ["std"] }
-cap-std = "3.4.5"
-serde = { version = "1.0", features = ["derive"] }
+jiff-core = { version = "1.1.1", default-features = false }
+cap-std = "4.0.3"
+serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 unicode-normalization = "0.1.26"
-unicode-general-category = "1.1"
-tempfile = "3.23"
+unicode-general-category = "1.1.0"
+tempfile = "3.27.0"
 
 [profile.release]
 opt-level = 3

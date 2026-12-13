@@ -23,6 +23,26 @@ class NativeInventoryTests(unittest.TestCase):
             for component in platform['components']:
                 self.assertIn('unverified', component['security_patch_provenance'])
 
+    def test_build_pins_match_the_live_workflow_and_sparkle_locks(self):
+        inventory = json.loads((ROOT / 'dependency-inventory.json').read_text())
+        workflow = '.github/workflows/weekly-release-smoke.yml'
+        self.assertIn(workflow, inventory['sources'])
+        windows = next(target for target in inventory['declared_native_components']
+                       if target['platform'].startswith('Windows'))
+        self.assertIn('ZIP', windows['delivery'])
+        qt = (ROOT / workflow).read_text().split('Install Windows Qt')[1].split('Build and stage Windows')[0]
+        for item in windows['components']:
+            if item['name'].startswith('Qt6'):
+                self.assertIn(f"version: '{item['version']}'", qt)
+        version = inventory['updater_build_inputs']['sparkle_version']
+        self.assertIn(f'VERSION={version}\n', (ROOT / 'script/prepare_sparkle.sh').read_text())
+        self.assertIn(f'exact: "{version}"', (ROOT / 'Package.swift').read_text())
+        self.assertIn(f'Sparkle {version} (macOS)', (ROOT / 'THIRD_PARTY_NOTICES.md').read_text())
+        swift = json.loads((ROOT / 'Package.resolved').read_text())['pins']
+        project = ROOT / 'platform/macos/EWAF.xcodeproj/project.xcworkspace/xcshareddata/swiftpm'
+        self.assertEqual(swift, json.loads((project / 'Package.resolved').read_text())['pins'])
+        self.assertEqual(next(pin['state']['version'] for pin in swift if pin['identity'] == 'sparkle'), version)
+
     def test_inspects_real_files_plugins_not_anticipated_component_list(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

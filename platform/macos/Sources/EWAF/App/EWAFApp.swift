@@ -57,6 +57,7 @@ struct EWAFApp: App {
 }
 
 struct FolderCommands: Commands {
+    static let privacyPolicyURL = URL(string: "https://github.com/tlolabs/ewaf/blob/main/PRIVACY.md")!
     @ObservedObject private var updater = ApplicationUpdater.shared
     @FocusedValue(\.folderWorkspace) private var workspace
     var body: some Commands {
@@ -66,6 +67,7 @@ struct FolderCommands: Commands {
         }
         CommandGroup(replacing: .help) {
             Link("EWAF Help", destination: URL(string: "https://github.com/tlolabs/ewaf#use")!)
+            Link("Privacy Policy", destination: Self.privacyPolicyURL)
         }
         CommandGroup(after: .newItem) {
             Button("Choose Destination…") { workspace?.showImporter = true }

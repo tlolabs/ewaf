@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Authoritative EWAF behavior. No presentation state or platform UI lives here.
 use cap_std::{ambient_authority, fs::Dir};
-use chrono::{Datelike, NaiveDate};
+use jiff_core::civil::{date, Date, UnixEpochDay};
 use serde::{Deserialize, Serialize};
 use std::{
     io,
@@ -49,15 +49,19 @@ impl std::fmt::Display for Error {
 impl std::error::Error for Error {}
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub struct CivilDate(NaiveDate);
+pub struct CivilDate(UnixEpochDay);
 impl CivilDate {
+    // The ABI counts from 1 on January 1, year 1. Jiff counts from 0 in 1970.
+    const FIRST: UnixEpochDay = date(1, 1, 1).to_unix_epoch_day();
     pub fn new(year: i32, month: u32, day: u32) -> Result<Self, Error> {
         if !(1..=9999).contains(&year) {
             return Err(Error::invalid_date());
         }
-        NaiveDate::from_ymd_opt(year, month, day)
-            .map(Self)
-            .ok_or_else(Error::invalid_date)
+        let month = i8::try_from(month).map_err(|_| Error::invalid_date())?;
+        let day = i8::try_from(day).map_err(|_| Error::invalid_date())?;
+        Date::new(year as i16, month, day)
+            .map(|value| Self(value.to_unix_epoch_day()))
+            .map_err(|_| Error::invalid_date())
     }
     pub fn parse(value: &str) -> Result<Self, Error> {
         let b = value.as_bytes();
@@ -88,25 +92,25 @@ impl CivilDate {
         if !(1..=3_652_059).contains(&ordinal) {
             return Err(Error::invalid_date());
         }
-        NaiveDate::from_num_days_from_ce_opt(ordinal)
-            .map(Self)
+        Self(Self::FIRST)
+            .adding(ordinal - 1)
             .ok_or_else(Error::invalid_date)
     }
     pub fn ordinal(self) -> i32 {
-        self.0.num_days_from_ce()
+        self.0.day() - Self::FIRST.day() + 1
     }
     pub fn year(self) -> i32 {
-        self.0.year()
+        i32::from(self.0.to_date().year())
     }
     pub fn month(self) -> u32 {
-        self.0.month()
+        self.0.to_date().month() as u32
     }
     pub fn day(self) -> u32 {
-        self.0.day()
+        self.0.to_date().day() as u32
     }
     /// Persisted compatibility numbering: Sunday=1, Monday=2, … Saturday=7.
     pub fn weekday(self) -> u32 {
-        self.0.weekday().number_from_sunday()
+        self.0.weekday().to_sunday_one_offset() as u32
     }
     #[inline]
     pub fn format_ascii(self) -> [u8; 10] {
@@ -121,9 +125,10 @@ impl CivilDate {
 70717273747576777879\
 80818283848586878889\
 90919293949596979899";
-        let m = (self.month() as usize) * 2;
-        let d = (self.day() as usize) * 2;
-        let y = self.year() as usize;
+        let date = self.0.to_date();
+        let m = (date.month() as usize) * 2;
+        let d = (date.day() as usize) * 2;
+        let y = date.year() as usize;
         let y_hi = (y / 100) * 2;
         let y_lo = (y % 100) * 2;
         [
@@ -146,16 +151,8 @@ impl CivilDate {
         unsafe { String::from_utf8_unchecked(buf.to_vec()) }
     }
     pub fn adding(self, days: i32) -> Option<Self> {
-        let abs_days = (days as i64).unsigned_abs();
-        let date = if days >= 0 {
-            self.0.checked_add_days(chrono::Days::new(abs_days))?
-        } else {
-            self.0.checked_sub_days(chrono::Days::new(abs_days))?
-        };
-        if !(1..=9999).contains(&date.year()) {
-            return None;
-        }
-        Some(Self(date))
+        let date = self.0.checked_add(days).ok()?;
+        (date >= Self::FIRST).then_some(Self(date))
     }
 }
 
@@ -174,17 +171,7 @@ impl Plan {
     pub fn new(request: &PlanRequest) -> Result<Self, Error> {
         let (first, count) = validated_range(request)?;
         let mut dates = Vec::with_capacity(count);
-        let mut current = first;
-        for _ in 0..count {
-            dates.push(current);
-            let Some(next) = current.0.checked_add_days(chrono::Days::new(7)) else {
-                break;
-            };
-            if next.year() > 9999 {
-                break;
-            }
-            current = CivilDate(next);
-        }
+        dates.extend(range_dates(first, count));
         Ok(Self { dates })
     }
     /// Count and filter an input range without materializing all planned dates.

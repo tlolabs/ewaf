@@ -15,6 +15,7 @@ info.update(SUEnableAutomaticChecks=True, SUAutomaticallyUpdate=False,
             SUAllowsAutomaticUpdates=False, SUSendProfileInfo=False,
             SUEnableSystemProfiling=False, SUScheduledCheckInterval=86400,
             SUVerifyUpdateBeforeExtraction=True, SURequireSignedFeed=True,
+            SURequireFeedBundleIdentifier=True, SUAllowsPackageUpdates=False,
             SUSignedFeedFailureExpirationInterval=0)
 info.pop('SUPublicEDKey', None)
 info.pop('SUFeedURL', None)

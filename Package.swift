@@ -36,7 +36,7 @@ let package = Package(
     name: "EWAF",
     platforms: [.macOS(.v14)],
     products: [.executable(name: "EWAF", targets: ["EWAF"]), .library(name: "EWAFCore", targets: ["EWAFCore"])],
-    dependencies: [.package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.9.6")],
+    dependencies: [.package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.11.0")],
     targets: [
         .target(name: "CEWAF", path: "bindings", exclude: ["module.modulemap"], publicHeadersPath: "include"),
         .target(name: "EWAFCore", dependencies: ["CEWAF"], path: "platform/macos/Sources/EWAFCore", linkerSettings: [.unsafeFlags(["-L", root + "/target/swift"]), .linkedLibrary("ewaf_ffi")]),

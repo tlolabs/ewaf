@@ -1,5 +1,15 @@
 # Current parity: shared Qt migration
 
+## Dependency refresh and privacy access (2026-12-13)
+
+| Area | Production macOS | Windows | Linux | Internal Mac ARM64 |
+| --- | --- | --- | --- | --- |
+| Help → Privacy Policy | SwiftUI links to the public policy. URL test passed. | Shared Qt action opens the same page. | Same Qt action. | Offscreen action and URL check passed. |
+| Calendar and folder names | Rust uses Jiff civil days. Swift tests passed on ARM64. | Shared Rust through the same ABI. | Same Rust and ABI. | Offscreen creation and search tests passed. |
+| Updates | Sparkle 2.11.0 requires the bundle ID on signed feeds and disallows package installers. | Manual ZIP downloads only. | Rustls retains the WebPKI roots and signed manifest checks. | Production updates disabled. |
+
+Local tests cover all years from 1 through 9999, ordinal conversion, persisted weekday numbering and signed timestamps. Native Windows and Linux execution, interactive browser launch, screen readers and a production update remain unverified. See [Apple distribution readiness](audits/2026-12-13-apple-distribution.md).
+
 ## Release audit corrections (2026-12-08)
 
 | Area | Production macOS | Windows | Linux | Internal Mac ARM64 |

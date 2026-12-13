@@ -53,6 +53,29 @@ fn malformed_and_calendar_validation() {
     }
 }
 #[test]
+fn civil_ordinals_and_large_components_do_not_wrap() {
+    let mut ordinal = 1;
+    for year in 1..=9999 {
+        let start = CivilDate::new(year, 1, 1).unwrap();
+        assert_eq!(start.ordinal(), ordinal);
+        assert_eq!(CivilDate::from_ordinal(ordinal).unwrap(), start);
+        assert_eq!(start.weekday(), (ordinal % 7 + 1) as u32);
+        let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+        ordinal += if leap { 366 } else { 365 };
+        let end = CivilDate::new(year, 12, 31).unwrap();
+        assert_eq!(end.ordinal(), ordinal - 1);
+        assert_eq!(CivilDate::from_ordinal(ordinal - 1).unwrap(), end);
+    }
+    for invalid in [i32::MIN, 0, ordinal, i32::MAX] {
+        assert!(CivilDate::from_ordinal(invalid).is_err());
+    }
+    for oversized in [257, u32::MAX] {
+        assert!(CivilDate::new(2000, oversized, 1).is_err());
+        assert!(CivilDate::new(2000, 1, oversized).is_err());
+    }
+}
+
+#[test]
 fn boundaries_ordering_and_weekdays() {
     let min = CivilDate::parse("01-01-0001").unwrap();
     let max = CivilDate::parse("12-31-9999").unwrap();

@@ -67,6 +67,12 @@ macOS packaging requires `SIGNING_IDENTITY` and `NOTARY_PROFILE`; explicit
 `EWAF_PRODUCTION=1`. Authenticated publication is not part of the scheduled
 direct-download workflow.
 
+## GitHub notarization for a direct Mac download
+
+Local distribution still defaults to `./script/package.sh --notarize`. For an explicitly authorized GitHub handoff, use `UNIVERSAL=1 ./script/package.sh --github-candidate` with a Developer ID Application identity in `SIGNING_IDENTITY`. This creates a signed, unnotarized intermediate ZIP in a fresh `dist/github-candidate.*` directory. It cannot enable the production updater or publish anything. Never distribute this file.
+
+From a clean checkout matching the pushed tag, use the [shared staging tool](https://github.com/tlolabs/ativ/tree/main/script/macos_release_ci) with the printed ZIP, explicit `--tag` and `--dry-run`. After functional verification and publication authorization, the same command without `--dry-run` uploads an unpublished candidate and dispatches the existing manual workflow. That workflow requires Apple acceptance, stapling, signature verification and Gatekeeper assessment before publishing. Download the tagged ZIP and checksum, verify both against the release digests, then run `script/verify_notarized_zip.sh` against the final ZIP and `EWAF.app`. Leave the intake draft unpublished. The Wednesday jobs select the tag after its public macOS asset exists.
+
 ## Build commands and distribution notes
 
 - macOS: `UNIVERSAL=1 ./script/package.sh` after

@@ -1013,6 +1013,10 @@ int main(int argc, char *argv[]) {
         first->model()->create();
         check(!App::hasActiveWork() && first->model()->canCreate(), "Cancelled dialog left stale busy state");
 
+        const auto *privacy = first->findChild<QAction *>(QStringLiteral("PrivacyPolicyAction"));
+        check(privacy && privacy->isEnabled() && privacy->statusTip() ==
+                  QStringLiteral("https://github.com/tlolabs/ewaf/blob/main/PRIVACY.md"),
+              "Privacy policy is unavailable or targets the wrong URL");
 #ifdef Q_OS_WIN
         const auto *download = first->findChild<QAction *>(QStringLiteral("DownloadUpdatesAction"));
         check(download && download->text() == QStringLiteral("Download Updates"), "Manual download action is missing");

@@ -5,6 +5,10 @@ import EWAFCore
 
 @MainActor
 final class UpdaterTests: XCTestCase {
+    func testPrivacyLinkIsIndependentOfUpdateEnrollment() {
+        XCTAssertEqual(FolderCommands.privacyPolicyURL.absoluteString,
+                       "https://github.com/tlolabs/ewaf/blob/main/PRIVACY.md")
+    }
     func testDevelopmentBuildDoesNotStartUpdater() {
         let updater = ApplicationUpdater()
         XCTAssertFalse(updater.configured)

@@ -12,7 +12,7 @@ for package in sorted(metadata['packages'],key=lambda p:p['name']):
     sections.append('\n## '+package['name']+' '+package['version']+'\n\nLicense expression: '+(package['license'] or 'See upstream license')+'\n')
     for path in files:
         sections.append('\n### '+path.name+'\n\n```text\n'+'\n'.join(line.rstrip() for line in path.read_text(errors='replace').splitlines()).rstrip()+'\n```\n')
-sections.append('\n## Sparkle 2.9.6 (macOS)\n\nUpstream license and bundled notices, from the checksum-pinned release archive:\n\n```text\n' + '\n'.join(line.rstrip() for line in (root/'updates/Sparkle-LICENSE.txt').read_text().splitlines()) + '\n```\n')
+sections.append('\n## Sparkle 2.11.0 (macOS)\n\nUpstream license and bundled notices, from the checksum-pinned release archive:\n\n```text\n' + '\n'.join(line.rstrip() for line in (root/'updates/Sparkle-LICENSE.txt').read_text().splitlines()) + '\n```\n')
 sections.append('\n# Qt 6 desktop presentation notices\n\nQt 6 libraries (QtCore, QtGui, QtWidgets, QtConcurrent) are dynamically linked under the terms of the GNU Lesser General Public License version 3 (LGPL-3.0-only) or GNU General Public License version 3 (GPL-3.0-only). See docs/LICENSE_AUDIT.md.\n')
 if (root/'licenses/qt').exists():
     for path in sorted((root/'licenses/qt').iterdir()):

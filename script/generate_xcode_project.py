@@ -39,7 +39,7 @@ app_sources=source_phase('app', sorted((root/'platform/macos/Sources/EWAF').rglo
 test_sources=source_phase('test', sorted((root/'tests/macos/EWAFUITests').glob('*.swift')))
 local=add('package', 'XCLocalSwiftPackageReference', relativePath='../..')
 core=add('core', 'XCSwiftPackageProductDependency', package=local, productName='EWAFCore')
-sparkle_package=add("sparklePackage", "XCRemoteSwiftPackageReference", repositoryURL="https://github.com/sparkle-project/Sparkle", requirement={"kind":"exactVersion", "version":"2.9.6"})
+sparkle_package=add("sparklePackage", "XCRemoteSwiftPackageReference", repositoryURL="https://github.com/sparkle-project/Sparkle", requirement={"kind":"exactVersion", "version":"2.11.0"})
 sparkle=add("sparkle", "XCSwiftPackageProductDependency", package=sparkle_package, productName="Sparkle")
 sparkle_build=add("sparkleBuild", "PBXBuildFile", productRef=sparkle)
 core_build=add('coreBuild', 'PBXBuildFile', productRef=core)
@@ -49,7 +49,9 @@ icon_ref=add('icon', 'PBXFileReference', lastKnownFileType='folder.iconcomposer.
 refs.append(icon_ref)
 icon_build=add('iconBuild', 'PBXBuildFile', fileRef=icon_ref)
 resources=add('resources', 'PBXResourcesBuildPhase', buildActionMask='2147483647', files=[icon_build], runOnlyForDeploymentPostprocessing='0')
-app_settings=dict(settings, ASSETCATALOG_COMPILER_APPICON_NAME='EWAF', PRODUCT_NAME='EWAF', PRODUCT_BUNDLE_IDENTIFIER='com.tlolabs.ewaf', INFOPLIST_KEY_CFBundleDisplayName='EWAF')
+app_settings=dict(settings, ASSETCATALOG_COMPILER_APPICON_NAME='EWAF', PRODUCT_NAME='EWAF', PRODUCT_BUNDLE_IDENTIFIER='com.tlolabs.ewaf', INFOPLIST_KEY_CFBundleDisplayName='EWAF',
+                  INFOPLIST_KEY_LSApplicationCategoryType='public.app-category.utilities',
+                  INFOPLIST_KEY_NSHumanReadableCopyright='Copyright © Thomas Lothian.')
 app_id=add('appTarget', 'PBXNativeTarget', name='EWAFMac', productName='EWAF', productReference=app_product, productType='com.apple.product-type.application', buildConfigurationList=configurations('app',app_settings), buildPhases=[app_sources,frameworks,resources], dependencies=[], buildRules=[], packageProductDependencies=[core,sparkle])
 dependency=add('testDependency', 'PBXTargetDependency', target=app_id)
 test_settings=dict(settings, ENABLE_HARDENED_RUNTIME='NO', PRODUCT_BUNDLE_IDENTIFIER='com.tlolabs.ewaf.uitests', TEST_TARGET_NAME='EWAFMac', SWIFT_EMIT_LOC_STRINGS='NO')

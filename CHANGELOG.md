@@ -4,6 +4,15 @@ All notable changes to EWAF will be recorded here. Entries follow [Keep a Change
 
 ## [Unreleased]
 
+## [1.0.11] - 2026-12-13
+
+### Changed
+
+- Refresh Rust, Sparkle, Windows Qt, CI actions and AppImage build inputs. Replace unmaintained Chrono with Jiff civil dates and a dedicated RFC 3339 parser for update manifests.
+- Bind signed Sparkle feeds to the app identifier and disable package-based updates.
+- Add a Privacy Policy link to Help on macOS, Windows and Linux. Supply the macOS Utilities category.
+- Separate signed GitHub notarization candidates from distributable packages and derive the Windows dependency inventory from the active ZIP workflow.
+
 ## [1.0.10] - 2026-12-08
 
 ### Fixed
@@ -81,7 +90,8 @@ See the [1.0.5 release notes](docs/releases/1.0.5.md) for platform and verificat
 
 See the [1.0.4 release notes](docs/releases/1.0.4.md). Historical changes are not reconstructed here.
 
-[Unreleased]: https://github.com/tlolabs/ewaf/compare/v1.0.10...HEAD
+[Unreleased]: https://github.com/tlolabs/ewaf/compare/v1.0.11...HEAD
+[1.0.11]: https://github.com/tlolabs/ewaf/compare/v1.0.10...v1.0.11
 [1.0.10]: https://github.com/tlolabs/ewaf/compare/v1.0.9...v1.0.10
 [1.0.9]: https://github.com/tlolabs/ewaf/compare/v1.0.8...v1.0.9
 [1.0.8]: https://github.com/tlolabs/ewaf/compare/v1.0.7...v1.0.8

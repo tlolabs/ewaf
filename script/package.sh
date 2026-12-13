@@ -3,19 +3,28 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 PACKAGE_MODE="${1:---notarize}"
-[[ $# -le 1 ]] || { echo 'Usage: package.sh [--notarize|--unsigned]' >&2; exit 2; }
+[[ $# -le 1 ]] || { echo 'Usage: package.sh [--notarize|--github-candidate|--unsigned]' >&2; exit 2; }
 case "$PACKAGE_MODE" in
-  --notarize)
+  --notarize|--github-candidate)
     : "${SIGNING_IDENTITY:?Set SIGNING_IDENTITY to a Developer ID Application identity}"
-    : "${NOTARY_PROFILE:?Set NOTARY_PROFILE to a stored notarytool Keychain profile}"
+    if [[ "$PACKAGE_MODE" == --notarize ]]; then
+        : "${NOTARY_PROFILE:?Set NOTARY_PROFILE to a stored notarytool Keychain profile}"
+    else
+        # The manual GitHub workflow notarizes this intermediate direct-download build.
+        [[ "${CONFIGURATION:-release}" == release && "${EWAF_PRODUCTION:-0}" != 1 && "${EWAF_UPDATE_CHANNEL:-}" != stable ]] ||
+            { echo 'GitHub intake requires a release build without updater enrollment.' >&2; exit 2; }
+        NOTARY_PROFILE=
+    fi
     [[ "$SIGNING_IDENTITY" == "Developer ID Application:"* ]] || { echo 'A Developer ID Application identity is required.' >&2; exit 2; }
     security find-identity -v -p codesigning | grep -F -- "\"$SIGNING_IDENTITY\"" >/dev/null || { echo 'Developer ID identity is not available in Keychain.' >&2; exit 2; }
-    xcrun notarytool history --keychain-profile "$NOTARY_PROFILE" --output-format json >/dev/null
+    if [[ "$PACKAGE_MODE" == --notarize ]]; then
+        xcrun notarytool history --keychain-profile "$NOTARY_PROFILE" --output-format json >/dev/null
+    fi
     ;;
   --unsigned)
     [[ "${EWAF_PRODUCTION:-0}" != 1 ]] || { echo 'Production packaging requires notarization.' >&2; exit 2; }
     SIGNING_IDENTITY=; NOTARY_PROFILE= ;;
-  *) echo 'Usage: package.sh [--notarize|--unsigned]' >&2; exit 2 ;;
+  *) echo 'Usage: package.sh [--notarize|--github-candidate|--unsigned]' >&2; exit 2 ;;
 esac
 if [[ -z "${DEVELOPER_DIR:-}" && -d /Applications/Xcode.app/Contents/Developer ]]; then
     if DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -license status >/dev/null 2>&1; then
@@ -34,11 +43,18 @@ PACKAGE_ARCH="$(uname -m)"
 if [[ "${UNIVERSAL:-0}" == 1 ]]; then PACKAGE_ARCH=universal; fi
 PACKAGE_SUFFIX=
 if [[ "$PACKAGE_MODE" == --unsigned ]]; then PACKAGE_SUFFIX=-development-unnotarized; fi
-ARCHIVE="$ROOT_DIR/dist/EWAF-$APP_VERSION-macos-$PACKAGE_ARCH$PACKAGE_SUFFIX.zip"
+ARCHIVE_DIR="$ROOT_DIR/dist"
 APP_BUILD="$APP_VERSION" # Stable updater comparison uses the authoritative SemVer, never a CI counter.
 APP_BUNDLE="$ROOT_DIR/dist/notarized/EWAF.app"
 # The development launcher retains its historical local app path.
 if [[ "$PACKAGE_MODE" == --unsigned ]]; then APP_BUNDLE="$ROOT_DIR/dist/EWAF.app"; fi
+if [[ "$PACKAGE_MODE" == --github-candidate ]]; then
+    mkdir -p "$ARCHIVE_DIR"
+    ARCHIVE_DIR="$(mktemp -d "$ARCHIVE_DIR/github-candidate.XXXXXX")"
+    APP_BUNDLE="$ARCHIVE_DIR/EWAF.app"
+    PACKAGE_SUFFIX=-signed-unnotarized
+fi
+ARCHIVE="$ARCHIVE_DIR/EWAF-$APP_VERSION-macos-$PACKAGE_ARCH$PACKAGE_SUFFIX.zip"
 BUILD_FLAGS=(-c "$CONFIGURATION")
 if [[ "${UNIVERSAL:-0}" == 1 ]]; then BUILD_FLAGS+=(--arch arm64 --arch x86_64); fi
 swift build "${BUILD_FLAGS[@]}" --product EWAF
@@ -73,6 +89,7 @@ with open(sys.argv[1], 'wb') as output:
         'CFBundleShortVersionString': sys.argv[2],
         'CFBundleVersion': sys.argv[3],
         'LSMinimumSystemVersion': '14.0',
+        'LSApplicationCategoryType': 'public.app-category.utilities',
         'NSPrincipalClass': 'NSApplication',
         'NSHighResolutionCapable': True,
         'NSHumanReadableCopyright': 'Copyright © Thomas Lothian.',
@@ -106,7 +123,7 @@ else
     codesign --force --sign - "$APP_BUNDLE"
 fi
 codesign --verify --deep --strict --verbose=2 "$APP_BUNDLE"
-if [[ -n "${NOTARY_PROFILE:-}" ]]; then
+if [[ "$PACKAGE_MODE" == --notarize ]]; then
     : "${SIGNING_IDENTITY:?Notarization requires a Developer ID Application signing identity}"
     bash script/notarize_app.sh "$APP_BUNDLE" "$ROOT_DIR/dist"
 fi
@@ -120,4 +137,7 @@ fi
 python3 script/validate_package.py "$CANDIDATE"
 mv "$CANDIDATE" "$ARCHIVE"
 mv "$CANDIDATE.sha256" "$ARCHIVE.sha256"
+if [[ "$PACKAGE_MODE" == --github-candidate ]]; then
+    printf 'Signed candidate for GitHub notarization only. Do not distribute %s\n' "$ARCHIVE"
+fi
 printf 'Built %s\n' "$APP_BUNDLE"

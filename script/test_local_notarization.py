@@ -88,6 +88,34 @@ if name=='xcrun' and args[:2]==['stapler','validate'] and os.environ.get('FAIL_S
         p=subprocess.run(['bash',str(fixture/'script/package.sh'),'--unsigned'],env=dict(self.env,SIGNING_IDENTITY='not a real identity'),text=True,capture_output=True)
         self.assertEqual(p.returncode,9,p.stderr)
         self.assertFalse(self.log.exists())
+    def test_github_candidate_requires_developer_id_and_direct_release(self):
+        command = ['bash', str(ROOT / 'script/package.sh'), '--github-candidate']
+        for settings in ({}, {'SIGNING_IDENTITY': '-'}, {'CONFIGURATION': 'debug'},
+                         {'EWAF_PRODUCTION': '1'}, {'EWAF_UPDATE_CHANNEL': 'stable'}):
+            with self.subTest(settings=settings):
+                env = self.env.copy()
+                if settings:
+                    env['SIGNING_IDENTITY'] = 'Developer ID Application: Test (TEST123456)'
+                env.update(settings)
+                p = subprocess.run(command, env=env, text=True, capture_output=True)
+                self.assertNotEqual(p.returncode, 0)
+                self.assertFalse(self.log.exists())
+
+    def test_github_candidate_checks_identity_without_submitting_locally(self):
+        fixture = self.root / 'candidate'
+        (fixture / 'script').mkdir(parents=True)
+        (fixture / 'script/package.sh').write_text((ROOT / 'script/package.sh').read_text())
+        stub = fixture / 'script/build_core.sh'
+        stub.write_text('#!/bin/sh\nexit 9\n')
+        stub.chmod(0o755)
+        env = dict(self.env, SIGNING_IDENTITY='Developer ID Application: Test (TEST123456)',
+                   CONFIGURATION='release', EWAF_UPDATE_CHANNEL='development', DEVELOPER_DIR='/fixture')
+        p = subprocess.run(['bash', str(fixture / 'script/package.sh'), '--github-candidate'],
+                           env=env, text=True, capture_output=True)
+        self.assertEqual(p.returncode, 9, p.stderr)
+        self.assertIn('security find-identity', self.log.read_text())
+        self.assertNotIn('notarytool', self.log.read_text())
+
     def test_production_rejects_unsigned(self):
         args=['bash',str(ROOT/'script/package.sh'),'--unsigned']
         if ROOT.name == 'yacht': args.append('--production')

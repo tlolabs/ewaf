@@ -19,7 +19,7 @@ if not (trust['keys'] and trust['macos_team_id']):
 seed = os.environ.get('TLO_UPDATE_SIGNING_SEED')
 if not (seed and len(base64.b64decode(seed, validate=True)) == 32):
     raise SystemExit('Missing protected Ed25519 seed')
-sign = ROOT / 'build/sparkle/2.9.6/bin/sign_update'
+sign = ROOT / 'build/sparkle/2.11.0/bin/sign_update'
 subprocess.run([str(ROOT / 'script/prepare_sparkle.sh')], check=True, stdout=subprocess.DEVNULL)
 now = datetime.datetime.now(datetime.timezone.utc)
 manifest = dict(schema=1, application_id=trust['application_id'], repository=trust['repository'], version=VERSION, tag='v' + VERSION, channel='stable', draft=False, published_at=now.isoformat(), expires_at=int(now.timestamp()) + 90 * 86400, release_notes_url=f"https://github.com/{trust['repository']}/releases/tag/v{VERSION}", restart_required=True, migration=None, artifacts=[])
@@ -45,6 +45,7 @@ for platform, extension in [('macos', 'zip'), ('linux', 'AppImage')]:
             rss = X.Element('rss', version='2.0')
             channel = X.SubElement(rss, 'channel')
             X.SubElement(channel, 'title').text = 'EWAF stable updates'
+            X.SubElement(channel, '{' + ns + '}bundleIdentifier').text = trust['application_id']
             item = X.SubElement(channel, 'item')
             X.SubElement(item, 'title').text = 'EWAF ' + VERSION
             X.SubElement(item, '{' + ns + '}version').text = VERSION
@@ -74,7 +75,7 @@ for package in inventory['rust_registry_packages']:
 for package in inventory.get('qt_components', []):
     components.append({'type': 'library', 'name': package['name'], 'version': package.get('minimum_version', '6.5'),
                        'purl': f"pkg:generic/{package['name']}@{package.get('minimum_version', '6.5')}"})
-components.append({'type': 'library', 'name': 'Sparkle', 'version': '2.9.6', 'purl': 'pkg:github/sparkle-project/Sparkle@2.9.6'})
+components.append({'type': 'library', 'name': 'Sparkle', 'version': '2.11.0', 'purl': 'pkg:github/sparkle-project/Sparkle@2.11.0'})
 bom = {'bomFormat': 'CycloneDX', 'specVersion': '1.5', 'serialNumber': 'urn:uuid:' + str(uuid.uuid4()), 'version': 1,
        'metadata': {'timestamp': now.isoformat(), 'component': {'type': 'application', 'name': 'EWAF', 'version': VERSION},
                     'properties': [{'name': 'tlolabs:scope', 'value': 'Locked source dependencies across all platforms; native system libraries and binary file inventory require separate platform audit'}]},

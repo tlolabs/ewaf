@@ -11,6 +11,7 @@ if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 
 $buildDir = "build/qt-$Architecture"
 $cmakeArgs = @('-B', $buildDir, '-DCMAKE_BUILD_TYPE=Release', '-A', $Architecture)
+if ($env:QT_ROOT_DIR) { $cmakeArgs += "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" }
 $armQtRoot = $null
 if ($Architecture -eq 'ARM64' -and $env:Qt6_DIR -match 'msvc2022_64$') {
     # aqt's --autodesktop installs x64 host tools and exposes their Qt6_DIR.

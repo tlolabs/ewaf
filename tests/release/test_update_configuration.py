@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 import types
 import unittest
+import xml.etree.ElementTree as ET
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -56,6 +57,8 @@ class UpdateConfigurationTests(unittest.TestCase):
             info = plistlib.loads(self.info.read_bytes())
             self.assertEqual(info['SUFeedURL'], f'https://github.com/tlolabs/ewaf/releases/latest/download/appcast-{arch}.xml')
             self.assertTrue(info['SURequireSignedFeed'])
+            self.assertTrue(info['SURequireFeedBundleIdentifier'])
+            self.assertFalse(info['SUAllowsPackageUpdates'])
             self.assertTrue(info['SUVerifyUpdateBeforeExtraction'])
             self.assertEqual(info['SUSignedFeedFailureExpirationInterval'], 0)
             self.assertFalse(info['SUAutomaticallyUpdate'])
@@ -116,6 +119,10 @@ class UpdateConfigurationTests(unittest.TestCase):
         payload = json.loads((assets / 'update-payload.json').read_text())
         self.assertEqual({(a['platform'], a['architecture']) for a in payload['artifacts']},
                          {('macos', 'x64'), ('macos', 'arm64'), ('linux', 'x64'), ('linux', 'arm64')})
+        for arch in ('arm64', 'x64'):
+            feed = ET.parse(assets / f'appcast-{arch}.xml')
+            bundle = feed.findtext('channel/{http://www.andymatuschak.org/xml-namespaces/sparkle}bundleIdentifier')
+            self.assertEqual(bundle, self.trust['application_id'])
         self.assertEqual(windows_zip.read_bytes(), b'unsigned manual fixture')
 
     def test_production_update_trust_fails_closed(self):

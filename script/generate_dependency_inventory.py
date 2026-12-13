@@ -10,6 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "dependency-inventory.json"
+WEEKLY = ".github/workflows/weekly-release-smoke.yml"
 
 
 def inventory(check=False):
@@ -47,7 +48,10 @@ def inventory(check=False):
     rust.sort(key=lambda item: (item["name"], item["version"]))
 
     qt_minimum = re.search(r"find_package\(Qt6\s+([0-9.]+)", (ROOT / "CMakeLists.txt").read_text()).group(1)
-    windows_qt_version = re.search(r"(?m)^\s+version: '([0-9.]+)'", (ROOT / ".github/workflow-archive/2026-11-08/build-windows.yml").read_text()).group(1)
+    qt_step = (ROOT / WEEKLY).read_text().split("uses: jurplel/install-qt-action@", 1)[1].split("\n      - ", 1)[0]
+    windows_qt_version = re.search(r"(?m)^ +version: '([0-9.]+)'$", qt_step).group(1)
+    sparkle = next(pin["state"]["version"] for pin in json.loads((ROOT / "Package.resolved").read_text())["pins"]
+                   if pin["identity"] == "sparkle")
     qt_components = [
         {
             "name": "Qt6",
@@ -61,7 +65,7 @@ def inventory(check=False):
     packaged_native_components = [
         {
             "platform": "Windows (x64, ARM64)",
-            "delivery": "Bundled with MSI package",
+            "delivery": "Bundled with the portable ZIP",
             "components": [
                 {
                     "name": "Qt6 (Core, Gui, Widgets, Concurrent)",
@@ -71,7 +75,7 @@ def inventory(check=False):
                     "replacement_obligation": "Dynamic linking; user may replace DLLs in application directory (LGPLv3 §4)",
                 },
                 {
-                    "name": "Qt6 Plugins (platforms/qwindows, styles/qwindowsvistastyle)",
+                    "name": "Qt6 plugins selected by windeployqt",
                     "version": windows_qt_version,
                     "license": "LGPL-3.0-only OR GPL-3.0-only",
                     "bundled": True,
@@ -132,7 +136,7 @@ def inventory(check=False):
             "components": [
                 {
                     "name": "Sparkle",
-                    "version": "2.9.6",
+                    "version": sparkle,
                     "license": "MIT",
                     "bundled": True,
                     "replacement_obligation": "Framework bundled in EWAF.app/Contents/Frameworks",
@@ -157,10 +161,10 @@ def inventory(check=False):
         "schema_version": 4,
         "evidence_kind": "source_declarations",
         "binary_inventory_status": "not inspected by this generator; use script/inspect_native_package.py per package and architecture",
-        "sources": ["Cargo.lock", "CMakeLists.txt", "updates/build-tools.json"],
+        "sources": ["Cargo.lock", "CMakeLists.txt", "Package.resolved", WEEKLY, "updates/build-tools.json"],
         "rust_registry_packages": rust,
         "qt_components": qt_components,
-        "updater_build_inputs": {"sparkle_version": "2.9.6", "sparkle_lock": "Package.resolved", "wix_version": "4.0.6", "linux_tool_pins": "updates/build-tools.json"},
+        "updater_build_inputs": {"sparkle_version": sparkle, "sparkle_lock": "Package.resolved", "linux_tool_pins": "updates/build-tools.json"},
         "native_inputs": [
             {"platform": "macOS", "names": ["SwiftUI", "Foundation"], "source": "Apple SDK"},
             {"platform": "Windows/Linux/internal macOS", "names": ["Qt 6 (Core, Gui, Widgets, Concurrent)"], "source": "Qt 6.4.2+ (LGPL-3.0-only OR GPL-3.0-only)"},

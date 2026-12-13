@@ -35,7 +35,7 @@ fn fixture() -> (Trust, Manifest) {
             filename: filename.into(),
             url: trust.asset_url("2.10.0", filename),
             size: 7,
-            sha256: format!("{:x}", Sha256::digest(b"payload")),
+            sha256: hex::encode(Sha256::digest(b"payload")),
             signer: "manifest-ed25519".into(),
             sparkle_signature: None,
         }],
@@ -52,6 +52,24 @@ fn sign(m: &Manifest) -> Vec<u8> {
     })
     .unwrap()
 }
+#[test]
+fn signed_publication_time_requires_an_offset_and_respects_clock_skew() {
+    let (trust, mut manifest) = fixture();
+    for published in ["2027-01-15T00:00:00.123456-08:00", "2027-01-15T08:05:00Z"] {
+        manifest.published_at = published.into();
+        assert!(verify(&sign(&manifest), &trust, NOW).is_ok(), "{published}");
+    }
+    for invalid in [
+        "2027-01-15T08:00:00",
+        "2027-01-15T08:05:01Z",
+        "2027-02-29T00:00:00Z",
+        "2027-01-15T08:00:00Z[UTC]",
+    ] {
+        manifest.published_at = invalid.into();
+        assert!(verify(&sign(&manifest), &trust, NOW).is_err(), "{invalid}");
+    }
+}
+
 #[test]
 fn valid_newer_numeric_semver() {
     let (t, m) = fixture();

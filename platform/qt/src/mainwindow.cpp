@@ -133,6 +133,14 @@ void MainWindow::setupMenus() {
     // Help Menu
     QMenu *helpMenu = menuBar->addMenu(tr("&Help"));
     helpMenu->addAction(tr("EWAF Help"), this, &MainWindow::onHelp);
+    const QUrl privacyUrl(QStringLiteral("https://github.com/tlolabs/ewaf/blob/main/PRIVACY.md"));
+    auto *privacy = helpMenu->addAction(tr("Privacy Policy"), this, [this, privacyUrl]() {
+        if (!QDesktopServices::openUrl(privacyUrl)) {
+            message(tr("Could Not Open Privacy Policy"), privacyUrl.toString());
+        }
+    });
+    privacy->setObjectName(QStringLiteral("PrivacyPolicyAction"));
+    privacy->setStatusTip(privacyUrl.toString());
 #ifdef Q_OS_WIN
     helpMenu->addAction(tr("Download Updates"), this, &MainWindow::onUpdates)
         ->setObjectName(QStringLiteral("DownloadUpdatesAction"));

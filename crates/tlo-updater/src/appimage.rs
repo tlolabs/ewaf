@@ -324,7 +324,7 @@ mod tests {
             filename: "test.AppImage".into(),
             url: String::new(),
             size: image(b"new").len() as u64,
-            sha256: format!("{:x}", Sha256::digest(image(b"new"))),
+            sha256: hex::encode(Sha256::digest(image(b"new"))),
             signer: "test".into(),
             sparkle_signature: None,
         };
@@ -467,7 +467,7 @@ mod tests {
         let mut wrong_type = a.clone();
         let bytes = vec![0; 30];
         wrong_type.size = bytes.len() as u64;
-        wrong_type.sha256 = format!("{:x}", Sha256::digest(&bytes));
+        wrong_type.sha256 = hex::encode(Sha256::digest(&bytes));
         assert!(Transaction::begin(&target, "2.0.0", &wrong_type)
             .unwrap()
             .commit(stage(&target, &bytes), &wrong_type)

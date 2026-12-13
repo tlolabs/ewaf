@@ -43,7 +43,7 @@ The same CMake project configures and builds all Qt targets. `QT_INTERNAL_REFERE
 
 Add a shared feature to Rust first with behavioral fixtures/tests. Extend ABI requests without breaking ABI 1; incompatible changes require a new negotiated ABI. Implement native presentation and evaluate all platforms in [PARITY.md](PARITY.md). Do not move window, color, focus, geometry or settings storage into Rust. Platform-only integrations need clear native boundaries and documented equivalents. The temporary Swift snapshot was removed after the original Swift/domain/UI regressions and differential search tests passed. The complete pre-migration implementation remains in Git at 4115cc4; the runnable Python reference is archived on codex/archive-legacy-1.0.2 along with the retired Python-derived fixture data.
 
-Primary dependency references: [Chrono civil dates](https://docs.rs/chrono/latest/chrono/struct.NaiveDate.html), [cap-std directory capabilities](https://docs.rs/cap-std/latest/cap_std/fs/struct.Dir.html), [Qt 6 Widgets](https://doc.qt.io/qt-6/qtwidgets-index.html).
+Primary dependency references: [Jiff civil dates](https://docs.rs/jiff-core/latest/jiff_core/civil/struct.UnixEpochDay.html), [cap-std directory capabilities](https://docs.rs/cap-std/latest/cap_std/fs/struct.Dir.html), [Qt 6 Widgets](https://doc.qt.io/qt-6/qtwidgets-index.html).
 
 ## Distribution boundary
 

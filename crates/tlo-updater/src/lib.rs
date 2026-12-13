@@ -199,7 +199,11 @@ pub fn verify(bytes: &[u8], trust: &Trust, now: u64) -> Result<VerifiedRelease> 
 }
 pub fn validate_manifest(m: &Manifest, trust: &Trust, now: u64) -> Result<()> {
     stable_version(&m.version)?;
-    let published = chrono::DateTime::parse_from_rfc3339(&m.published_at)?.timestamp();
+    let published = time::OffsetDateTime::parse(
+        &m.published_at,
+        &time::format_description::well_known::Rfc3339,
+    )?
+    .unix_timestamp();
     if m.schema != 1
         || m.application_id != trust.application_id
         || m.repository != trust.repository
@@ -265,7 +269,17 @@ pub fn validate_manifest(m: &Manifest, trust: &Trust, now: u64) -> Result<()> {
 }
 /// The transport follows HTTPS GitHub asset redirects only; it has no token, cookies, or telemetry.
 pub fn client() -> Result<reqwest::blocking::Client> {
+    // Preserve the bundled WebPKI roots across the reqwest 0.13
+    // migration, without changing the process-wide provider or trusting local roots.
+    let roots = rustls::RootCertStore::from_iter(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+    let tls = rustls::ClientConfig::builder_with_provider(
+        rustls::crypto::aws_lc_rs::default_provider().into(),
+    )
+    .with_safe_default_protocol_versions()?
+    .with_root_certificates(roots)
+    .with_no_client_auth();
     Ok(reqwest::blocking::Client::builder()
+        .tls_backend_preconfigured(tls)
         .https_only(true)
         .redirect(reqwest::redirect::Policy::custom(|attempt| {
             let host = attempt.url().host_str().unwrap_or("");
@@ -323,7 +337,7 @@ pub fn copy_verified(
         hash.update(&buffer[..n]);
         dest.write_all(&buffer[..n])?;
     }
-    if size != artifact.size || format!("{:x}", hash.finalize()) != artifact.sha256 {
+    if size != artifact.size || hex::encode(hash.finalize()) != artifact.sha256 {
         return Err("Download checksum or size mismatch".into());
     }
     Ok(())

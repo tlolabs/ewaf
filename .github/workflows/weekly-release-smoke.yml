@@ -58,7 +58,7 @@ jobs:
         working-directory: source
     env:
       CARGO_TERM_COLOR: always
-      RUSTUP_TOOLCHAIN: 1.100.0
+      RUSTUP_TOOLCHAIN: 1.100.1
       EWAF_UPDATE_CHANNEL: development
       SMOKE_TARGET: ${{ matrix.target }}
     steps:
@@ -70,9 +70,9 @@ jobs:
           persist-credentials: false
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
-          toolchain: '1.100.0'
+          toolchain: '1.100.1'
 
       - name: Install Linux build and display dependencies
         if: runner.os == 'Linux'
@@ -96,20 +96,22 @@ jobs:
           ewaf --core-smoke
           timeout 45s xvfb-run -a dbus-run-session -- ewaf --ui-smoke
 
-      - name: Use x64 Python for Windows ARM64 Qt installation
-        if: runner.os == 'Windows' && matrix.target == 'windows-arm64'
-        uses: actions/setup-python@v5
+      - name: Set up Python for Windows Qt installation
+        if: runner.os == 'Windows'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.11'
+          python-version: '3.14'
           architecture: x64
       - name: Install Windows Qt
         if: runner.os == 'Windows'
-        uses: jurplel/install-qt-action@v3
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
         with:
-          version: '6.8.0'
-          arch: ${{ matrix.target == 'windows-arm64' && 'win64_msvc2022_arm64_cross_compiled' || 'win64_msvc2022_64' }}
-          setup-python: ${{ matrix.target != 'windows-arm64' }}
-          extra: ${{ matrix.target == 'windows-arm64' && '--autodesktop' || '' }}
+          version: '6.12.1'
+          host: ${{ matrix.target == 'windows-arm64' && 'windows_arm64' || 'windows' }}
+          arch: ${{ matrix.target == 'windows-arm64' && 'win64_msvc2022_arm64' || 'win64_msvc2022_64' }}
+          setup-python: false
+          # aqt 3.3.0 predates Qt's architecture-specific Windows repository layout.
+          aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4'
       - name: Build and stage Windows application
         if: runner.os == 'Windows'
         shell: pwsh
@@ -130,6 +132,8 @@ jobs:
           $extracted = Join-Path $env:RUNNER_TEMP 'final-package-smoke'
           Expand-Archive "dist/EWAF-$version-windows-$architecture.zip" $extracted
           $env:PATH = "$extracted;$env:SystemRoot\System32;$env:SystemRoot"
+          $env:QT_PLUGIN_PATH = $null
+          $env:QML2_IMPORT_PATH = $null
           & "$extracted/EWAF.exe" --core-smoke
           if ($LASTEXITCODE -ne 0) { throw 'Core smoke failed' }
           & "$extracted/EWAF.exe" --ui-smoke
@@ -145,7 +149,7 @@ jobs:
           version="$("$interpreter" script/version.py)"
           [[ "$RELEASE_TAG" == "v$version" || "$RELEASE_TAG" =~ ^v${version//./\.}-(beta|rc)\.[0-9]+$ ]]
       - name: Retain verified platform package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: verified-${{ matrix.tag }}-${{ matrix.target }}
           if-no-files-found: error

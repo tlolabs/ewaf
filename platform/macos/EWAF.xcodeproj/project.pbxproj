@@ -268,7 +268,7 @@
 				<key>kind</key>
 				<string>exactVersion</string>
 				<key>version</key>
-				<string>2.9.6</string>
+				<string>2.11.0</string>
 			</dict>
 		</dict>
 		<key>AEFE4867EA407215F6C85FC4</key>
@@ -362,9 +362,9 @@
 				<key>GENERATE_INFOPLIST_FILE</key>
 				<string>YES</string>
 				<key>CURRENT_PROJECT_VERSION</key>
-				<string>1.0.10</string>
+				<string>1.0.11</string>
 				<key>MARKETING_VERSION</key>
-				<string>1.0.10</string>
+				<string>1.0.11</string>
 				<key>PRODUCT_NAME</key>
 				<string>EWAF</string>
 				<key>ENABLE_HARDENED_RUNTIME</key>
@@ -375,6 +375,10 @@
 				<string>com.tlolabs.ewaf</string>
 				<key>INFOPLIST_KEY_CFBundleDisplayName</key>
 				<string>EWAF</string>
+				<key>INFOPLIST_KEY_LSApplicationCategoryType</key>
+				<string>public.app-category.utilities</string>
+				<key>INFOPLIST_KEY_NSHumanReadableCopyright</key>
+				<string>Copyright © Thomas Lothian.</string>
 				<key>ONLY_ACTIVE_ARCH</key>
 				<string>YES</string>
 				<key>SWIFT_OPTIMIZATION_LEVEL</key>
@@ -406,9 +410,9 @@
 				<key>GENERATE_INFOPLIST_FILE</key>
 				<string>YES</string>
 				<key>CURRENT_PROJECT_VERSION</key>
-				<string>1.0.10</string>
+				<string>1.0.11</string>
 				<key>MARKETING_VERSION</key>
-				<string>1.0.10</string>
+				<string>1.0.11</string>
 				<key>PRODUCT_NAME</key>
 				<string>EWAF</string>
 				<key>ENABLE_HARDENED_RUNTIME</key>
@@ -419,6 +423,10 @@
 				<string>com.tlolabs.ewaf</string>
 				<key>INFOPLIST_KEY_CFBundleDisplayName</key>
 				<string>EWAF</string>
+				<key>INFOPLIST_KEY_LSApplicationCategoryType</key>
+				<string>public.app-category.utilities</string>
+				<key>INFOPLIST_KEY_NSHumanReadableCopyright</key>
+				<string>Copyright © Thomas Lothian.</string>
 				<key>ONLY_ACTIVE_ARCH</key>
 				<string>NO</string>
 				<key>SWIFT_OPTIMIZATION_LEVEL</key>
@@ -501,9 +509,9 @@
 				<key>GENERATE_INFOPLIST_FILE</key>
 				<string>YES</string>
 				<key>CURRENT_PROJECT_VERSION</key>
-				<string>1.0.10</string>
+				<string>1.0.11</string>
 				<key>MARKETING_VERSION</key>
-				<string>1.0.10</string>
+				<string>1.0.11</string>
 				<key>PRODUCT_NAME</key>
 				<string>$(TARGET_NAME)</string>
 				<key>ENABLE_HARDENED_RUNTIME</key>
@@ -545,9 +553,9 @@
 				<key>GENERATE_INFOPLIST_FILE</key>
 				<string>YES</string>
 				<key>CURRENT_PROJECT_VERSION</key>
-				<string>1.0.10</string>
+				<string>1.0.11</string>
 				<key>MARKETING_VERSION</key>
-				<string>1.0.10</string>
+				<string>1.0.11</string>
 				<key>PRODUCT_NAME</key>
 				<string>$(TARGET_NAME)</string>
 				<key>ENABLE_HARDENED_RUNTIME</key>
